@@ -8,7 +8,7 @@ import { chatApi, ChatMessage, chatMessageSenderLabel } from '../api/chat'
 import { activationTemplatesApi } from '../api/activationTemplates'
 import { clientsApi } from '../api/clients'
 import { mediaApi } from '../api/media'
-import { CheckCircle, Mail, RefreshCw, Search, FileText, MessageCircle, X, Send, AlertCircle, ChevronDown, ChevronRight, UserPlus, Paperclip, CheckCheck, ExternalLink } from 'lucide-react'
+import { CheckCircle, Mail, RefreshCw, Search, FileText, MessageCircle, X, Send, AlertCircle, ChevronDown, ChevronRight, UserPlus, Paperclip, CheckCheck, ExternalLink, XCircle } from 'lucide-react'
 import { useTimeZone } from '../contexts/TimeZoneContext'
 import CopyButton from '../components/CopyButton'
 import FeedbackButton from '../components/FeedbackButton'
@@ -39,6 +39,11 @@ export default function Orders() {
   const [sendActivationConfirm, setSendActivationConfirm] = useState<{ isOpen: boolean; orderId: number | null }>({ isOpen: false, orderId: null })
   const [manualActivationModal, setManualActivationModal] = useState<{ isOpen: boolean; orderId: number | null; orderItems: any[] | null }>({ isOpen: false, orderId: null, orderItems: null })
   const [markFinishedConfirm, setMarkFinishedConfirm] = useState<{ isOpen: boolean; orderId: number | null }>({ isOpen: false, orderId: null })
+  const [cancelConfirm, setCancelConfirm] = useState<{ isOpen: boolean; orderId: number | null; yandexOrderId: string | null }>({
+    isOpen: false,
+    orderId: null,
+    yandexOrderId: null,
+  })
   const [notification, setNotification] = useState<{ isOpen: boolean; type: 'success' | 'error'; message: string }>({ isOpen: false, type: 'success', message: '' })
   const [docViewerModal, setDocViewerModal] = useState<{ isOpen: boolean; productId: number | null }>({ isOpen: false, productId: null })
   const [expandedOrders, setExpandedOrders] = useState<Set<string>>(new Set())
@@ -63,6 +68,21 @@ export default function Orders() {
     // Auto-close after 4 seconds
     setTimeout(() => setNotification(prev => ({ ...prev, isOpen: false })), 4000)
   }
+
+  const canCancelOrder = (status: string) =>
+    status === 'pending' || status === 'processing'
+
+  const cancelOrderMutation = useMutation({
+    mutationFn: (id: number) => ordersApi.cancel(id),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['orders'] })
+      await refetch()
+      showNotification('success', 'Order cancelled.')
+    },
+    onError: (error: any) => {
+      showNotification('error', error?.response?.data?.detail || 'Failed to cancel order')
+    },
+  })
 
   useEffect(() => {
     // Reset paging when switching Digital/Physical tabs
@@ -580,7 +600,8 @@ export default function Orders() {
                         order.status === 'finished' ? 'bg-purple-100 text-purple-800' :
                         order.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
                         order.status === 'processing' ? 'bg-blue-100 text-blue-800' :
-                        'bg-red-100 text-red-800'
+                        order.status === 'cancelled' ? 'bg-red-100 text-red-800' :
+                        'bg-gray-100 text-gray-800'
                       }`}>
                         {order.status}
                       </span>
@@ -636,6 +657,22 @@ export default function Orders() {
                           title="Fulfill Order"
                         >
                           <RefreshCw className="h-5 w-5" />
+                        </button>
+                      )}
+                      {canCancelOrder(order.status) && (
+                        <button
+                          onClick={() =>
+                            setCancelConfirm({
+                              isOpen: true,
+                              orderId: order.id,
+                              yandexOrderId: order.yandex_order_id,
+                            })
+                          }
+                          className="text-red-600 hover:text-red-900"
+                          title="Cancel order"
+                          disabled={cancelOrderMutation.isPending}
+                        >
+                          <XCircle className="h-5 w-5" />
                         </button>
                       )}
                       {/* Show Send Activation button at order level - whenever activation not yet sent */}
@@ -837,6 +874,27 @@ export default function Orders() {
           isLoading={sendActivationMutation.isPending}
         />
       )}
+
+      <ConfirmationModal
+        isOpen={cancelConfirm.isOpen}
+        title="Cancel order"
+        message={
+          cancelConfirm.yandexOrderId
+            ? `Cancel order ${cancelConfirm.yandexOrderId} on Yandex Market and in this store? This cannot be undone.`
+            : 'Cancel this order in the store? This cannot be undone.'
+        }
+        confirmText="Cancel order"
+        cancelText="Keep order"
+        variant="danger"
+        onConfirm={() => {
+          const id = cancelConfirm.orderId
+          setCancelConfirm({ isOpen: false, orderId: null, yandexOrderId: null })
+          if (id) {
+            cancelOrderMutation.mutate(id)
+          }
+        }}
+        onCancel={() => setCancelConfirm({ isOpen: false, orderId: null, yandexOrderId: null })}
+      />
 
       {/* Mark Finished Confirmation Modal */}
       <ConfirmationModal

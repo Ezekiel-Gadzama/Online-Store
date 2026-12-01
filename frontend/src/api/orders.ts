@@ -90,6 +90,11 @@ export const ordersApi = {
     return response.data
   },
 
+  cancel: async (id: number) => {
+    const response = await apiClient.post(`/orders/${id}/cancel`)
+    return response.data
+  },
+
   getAssignees: async (marketplace: string = 'yandex') => {
     const response = await apiClient.get<{ id: number; name: string | null; email: string; is_admin: boolean }[]>(
       '/orders/assignees',

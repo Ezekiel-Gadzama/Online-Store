@@ -790,6 +790,32 @@ class YandexMarketAPI:
             return {"success": True}
         except httpx.HTTPError as e:
             raise Exception(f"Failed to accept order on Yandex Market: {str(e)}")
+
+    def cancel_order_on_marketplace(
+        self, order_id: str, substatus: str = "SHOP_FAILED"
+    ) -> Dict:
+        """PUT v2/campaigns/{campaignId}/orders/{orderId}/status — cancel on Yandex."""
+        if not self.campaign_id:
+            raise ValueError("campaign_id is required to cancel orders on Yandex Market")
+        url = f"{self.base_url}/v2/campaigns/{self.campaign_id}/orders/{order_id}/status"
+        payload = {"order": {"status": "CANCELLED", "substatus": substatus}}
+        try:
+            response = self._make_request(
+                "PUT",
+                url,
+                json=payload,
+                headers=self._get_headers(),
+                timeout=30.0,
+            )
+            response.raise_for_status()
+            if response.text:
+                return response.json()
+            return {"success": True}
+        except httpx.HTTPError as e:
+            detail = ""
+            if hasattr(e, "response") and e.response:
+                detail = f" — {e.response.status_code}: {e.response.text}"
+            raise Exception(f"Failed to cancel order on Yandex Market{detail}") from e
     
     def deliver_digital_goods(self, order_id: str, items: List[Dict]) -> Dict:
         """Deliver digital goods for an order (DBS model)

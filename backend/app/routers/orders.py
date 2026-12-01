@@ -892,3 +892,34 @@ def mark_order_finished(
     }
     
     return {"success": True, "message": "Order marked as finished", "order": order_dict}
+
+
+@router.post("/{order_id}/cancel", response_model=dict)
+def cancel_order(
+    order_id: int,
+    current_user: models.User = Depends(get_current_active_user),
+    db: Session = Depends(get_db),
+):
+    """Cancel an order on Yandex (when linked) and mark all local line items cancelled."""
+    business_id = get_business_id(current_user)
+    order = db.query(models.Order).filter(
+        models.Order.id == order_id,
+        models.Order.business_id == business_id,
+    ).first()
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+
+    yandex_order_id = order.yandex_order_id
+    order_service = OrderService(db, business_id=business_id)
+    result = order_service.cancel_order_group(yandex_order_id)
+
+    if not result.get("success"):
+        raise HTTPException(status_code=400, detail=result.get("message", "Cancel failed"))
+
+    from app.main import _handle_cancelled_order_products
+
+    if yandex_order_id:
+        _handle_cancelled_order_products(yandex_order_id, db)
+        db.commit()
+
+    return result

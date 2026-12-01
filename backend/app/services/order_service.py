@@ -827,3 +827,44 @@ class OrderService:
             return {"success": True, "message": "Order completed successfully - digital goods delivered to Yandex"}
         except Exception as e:
             return {"success": False, "message": f"Failed to complete order: {str(e)}"}
+
+    def cancel_order_group(self, yandex_order_id: str) -> Dict:
+        """Cancel all local rows for a Yandex order and cancel on the marketplace when possible."""
+        if not yandex_order_id:
+            return {"success": False, "message": "Order has no marketplace order id"}
+
+        all_orders = self.db.query(models.Order).filter(
+            models.Order.yandex_order_id == yandex_order_id,
+            models.Order.business_id == self.business_id,
+        ).all()
+        if not all_orders:
+            return {"success": False, "message": "Order not found"}
+
+        blocked = {models.OrderStatus.FINISHED, models.OrderStatus.COMPLETED}
+        if any(o.status in blocked for o in all_orders):
+            return {"success": False, "message": "Completed or finished orders cannot be cancelled"}
+        if all(o.status == models.OrderStatus.CANCELLED for o in all_orders):
+            return {"success": False, "message": "Order is already cancelled"}
+
+        yandex_called = False
+        yandex_id = str(yandex_order_id).strip()
+        if yandex_id and yandex_id.lower() not in ("none", "null", ""):
+            if not self.yandex_api or not self.yandex_api.campaign_id:
+                return {
+                    "success": False,
+                    "message": "Yandex campaign_id is required to cancel marketplace orders",
+                }
+            self.yandex_api.cancel_order_on_marketplace(yandex_id)
+            yandex_called = True
+
+        for order in all_orders:
+            order.status = models.OrderStatus.CANCELLED
+            order.yandex_status = "CANCELLED"
+
+        self.db.commit()
+        return {
+            "success": True,
+            "message": "Order cancelled",
+            "yandex_synced": yandex_called,
+            "yandex_order_id": yandex_order_id,
+        }
