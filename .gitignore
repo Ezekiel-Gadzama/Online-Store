@@ -46,5 +46,8 @@ Thumbs.db
 media/
 !media/.gitkeep
 
+# Database JSON exports (may contain secrets)
+backups/
+
 # Local Telegram / channel exports (not part of the app)
 yandex market API channel/
