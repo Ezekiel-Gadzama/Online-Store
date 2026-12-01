@@ -958,7 +958,7 @@ export default function Orders() {
         }
         confirmText="Mark delivered"
         cancelText="Not yet"
-        variant="default"
+        variant="info"
         onConfirm={() => {
           const id = markDeliveredConfirm.orderId
           setMarkDeliveredConfirm({ isOpen: false, orderId: null, yandexOrderId: null })
