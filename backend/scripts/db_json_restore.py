@@ -8,12 +8,62 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List
 
+import json as json_lib
+
 from sqlalchemy import inspect, text
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.database import engine
 import app.models  # noqa: F401
+
+_COLUMN_TYPES_CACHE: Dict[str, Dict[str, str]] = {}
+
+
+def _column_types(conn, table: str) -> Dict[str, str]:
+    if table in _COLUMN_TYPES_CACHE:
+        return _COLUMN_TYPES_CACHE[table]
+    rows = conn.execute(
+        text(
+            """
+            SELECT column_name, data_type, udt_name
+            FROM information_schema.columns
+            WHERE table_schema = 'public' AND table_name = :t
+            """
+        ),
+        {"t": table},
+    ).mappings()
+    types = {}
+    for row in rows:
+        dt = row["data_type"]
+        if dt == "USER-DEFINED":
+            dt = row["udt_name"]
+        types[row["column_name"]] = dt
+    _COLUMN_TYPES_CACHE[table] = types
+    return types
+
+
+def _coerce_cell(pg_type: str, value: Any) -> Any:
+    if value is None:
+        return None
+    pg = (pg_type or "").lower()
+    if pg == "boolean":
+        if isinstance(value, bool):
+            return value
+        s = str(value).strip().lower()
+        return s in ("1", "t", "true", "yes")
+    if pg in ("integer", "bigint", "smallint"):
+        return int(value)
+    if pg in ("double precision", "real", "numeric"):
+        return float(value)
+    if pg in ("json", "jsonb"):
+        if isinstance(value, str):
+            try:
+                return json_lib.loads(value)
+            except json_lib.JSONDecodeError:
+                return value
+        return value
+    return value
 
 # Association / leaf tables first on truncate; insert order = parents first
 INSERT_ORDER = [
@@ -52,12 +102,14 @@ def _load_table_json(directory: Path, table: str) -> List[Dict[str, Any]]:
 def _insert_rows(conn, table: str, rows: List[Dict[str, Any]]) -> int:
     if not rows:
         return 0
+    col_types = _column_types(conn, table)
     cols = list(rows[0].keys())
     col_list = ", ".join(f'"{c}"' for c in cols)
     placeholders = ", ".join(f":{c}" for c in cols)
     sql = text(f'INSERT INTO "{table}" ({col_list}) VALUES ({placeholders})')
     for row in rows:
-        conn.execute(sql, row)
+        payload = {c: _coerce_cell(col_types.get(c, ""), row.get(c)) for c in cols}
+        conn.execute(sql, payload)
     return len(rows)
 
 

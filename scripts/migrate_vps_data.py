@@ -65,16 +65,25 @@ def main() -> int:
                 old,
                 f"cd {REMOTE_DIR} && git pull origin main 2>/dev/null || true",
             )
+            container_backup_root = "/app/media/.migration-backup"
             code, _, err = ssh_run(
                 old,
                 f"cd {REMOTE_DIR} && docker compose -f docker-compose.vps.yml exec -T "
-                f"-e VPS_HOST={args.old_host} -e BACKUP_ROOT={REMOTE_DIR}/backups backend "
+                f"-e VPS_HOST={args.old_host} -e BACKUP_ROOT={container_backup_root} backend "
                 f"python scripts/db_json_backup.py --tag {backup_name.replace('export-', '')} "
                 f"--source-host {args.old_host}",
                 timeout=300,
             )
             if code != 0:
                 return code
+
+            ssh_run(
+                old,
+                f"mkdir -p {REMOTE_DIR}/backups && "
+                f"rm -rf {REMOTE_DIR}/backups/{backup_name} && "
+                f"mv {REMOTE_DIR}/media/.migration-backup/{backup_name} {REMOTE_DIR}/backups/",
+                timeout=120,
+            )
 
             code, _, _ = ssh_run(
                 old,
@@ -133,6 +142,7 @@ def main() -> int:
             timeout=120,
         )
         ssh_run(new, "docker volume rm online_store_postgres_data 2>/dev/null || true")
+        ssh_run(new, "docker volume create online_store_postgres_data")
 
         patch = f"""python3 <<'PY'
 from pathlib import Path
@@ -167,8 +177,14 @@ PY"""
         )
         ssh_run(
             new,
+            f"docker cp {REMOTE_DIR}/backups/{backup_name}/full-migration "
+            f"online-store-backend:/tmp/full-migration",
+            timeout=120,
+        )
+        ssh_run(
+            new,
             f"cd {REMOTE_DIR} && docker compose -f docker-compose.vps.yml exec -T backend "
-            f"python scripts/db_json_restore.py {REMOTE_DIR}/backups/{backup_name}/full-migration --yes",
+            f"python scripts/db_json_restore.py /tmp/full-migration --yes",
             timeout=600,
         )
         ssh_run(
