@@ -9,6 +9,37 @@ from app import models
 from app.database import SessionLocal
 from app.yandex_campaigns import next_page_token
 
+# Partner API: from 8 Dec 2026, offer-mappings/update returns 400 if any picture/video URL > 512 chars.
+YANDEX_MEDIA_URL_MAX_LEN = 512
+
+
+def sanitize_yandex_media_urls(urls: Any, label: str = "media") -> List[str]:
+    """Keep only picture/video URLs within Yandex's length limit."""
+    if not urls:
+        return []
+    if isinstance(urls, str):
+        try:
+            urls = json.loads(urls)
+        except json.JSONDecodeError:
+            urls = [urls]
+    if not isinstance(urls, list):
+        return []
+    kept: List[str] = []
+    for raw in urls:
+        if not raw or not isinstance(raw, str):
+            continue
+        url = raw.strip()
+        if not url:
+            continue
+        if len(url) <= YANDEX_MEDIA_URL_MAX_LEN:
+            kept.append(url)
+        else:
+            print(
+                f"⚠️  Skipping {label} URL ({len(url)} > {YANDEX_MEDIA_URL_MAX_LEN}): "
+                f"{url[:96]}..."
+            )
+    return kept
+
 
 class YandexMarketAPI:
     """Service for interacting with Yandex Market Partner API"""
@@ -218,11 +249,10 @@ class YandexMarketAPI:
         elif product.yandex_category_id:
             offer["categoryId"] = product.yandex_category_id
         
-        # Images
+        images = sanitize_yandex_media_urls(images, "picture")
+        videos = sanitize_yandex_media_urls(videos, "video")
         if images:
             offer["pictures"] = images
-        
-        # Videos
         if videos:
             offer["videos"] = videos
         
@@ -383,13 +413,14 @@ class YandexMarketAPI:
                 params["hasActivationInstructions"] = base_data["hasActivationInstructions"]
         
         # Images and videos from yandex_full_data
-        if "pictures" in base_data:
-            offer["pictures"] = base_data["pictures"]
-        elif "images" in base_data:
-            offer["pictures"] = base_data["images"]
-        
-        if "videos" in base_data:
-            offer["videos"] = base_data["videos"]
+        pics = base_data.get("pictures") or base_data.get("images")
+        vids = base_data.get("videos")
+        pics = sanitize_yandex_media_urls(pics, "picture")
+        vids = sanitize_yandex_media_urls(vids, "video")
+        if pics:
+            offer["pictures"] = pics
+        if vids:
+            offer["videos"] = vids
         
         # Add params if any
         if params:
@@ -2048,14 +2079,15 @@ class YandexMarketAPI:
         if product.original_price and product.original_price > product.selling_price:
             offer["oldPrice"] = product.original_price
         
-        # Media
+        images = sanitize_yandex_media_urls(images, "picture")
+        videos = sanitize_yandex_media_urls(videos, "video")
         if images:
             offer["pictures"] = images
         if videos:
             offer["videos"] = videos
-        
+
         return offer
-    
+
     # Get product by SKU with full details
     def get_product_by_sku(self, shop_sku: str) -> Optional[Dict]:
         """Get a specific product by SKU with all details"""
