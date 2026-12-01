@@ -44,6 +44,11 @@ export default function Orders() {
     orderId: null,
     yandexOrderId: null,
   })
+  const [markDeliveredConfirm, setMarkDeliveredConfirm] = useState<{ isOpen: boolean; orderId: number | null; yandexOrderId: string | null }>({
+    isOpen: false,
+    orderId: null,
+    yandexOrderId: null,
+  })
   const [notification, setNotification] = useState<{ isOpen: boolean; type: 'success' | 'error'; message: string }>({ isOpen: false, type: 'success', message: '' })
   const [docViewerModal, setDocViewerModal] = useState<{ isOpen: boolean; productId: number | null }>({ isOpen: false, productId: null })
   const [expandedOrders, setExpandedOrders] = useState<Set<string>>(new Set())
@@ -71,6 +76,18 @@ export default function Orders() {
 
   const canCancelOrder = (status: string) =>
     status === 'pending' || status === 'processing'
+
+  const markDeliveredMutation = useMutation({
+    mutationFn: (id: number) => ordersApi.markDeliveredOnMarket(id),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['orders'] })
+      await refetch()
+      showNotification('success', 'Order marked DELIVERED on Yandex Market.')
+    },
+    onError: (error: any) => {
+      showNotification('error', error?.response?.data?.detail || 'Failed to mark order delivered on Market')
+    },
+  })
 
   const cancelOrderMutation = useMutation({
     mutationFn: (id: number) => ordersApi.cancel(id),
@@ -539,6 +556,10 @@ export default function Orders() {
                     })
                   : true  // Fallback if no items or templates
                 
+                const usesDeliverDigitalApi =
+                  order.delivery_type === 'DIGITAL' && !order.requires_market_delivered
+                const manualMarketDelivery = order.delivery_type === 'DIGITAL' && !!order.requires_market_delivered
+
                 return (
                   <>
                     {/* Main order row */}
@@ -676,7 +697,8 @@ export default function Orders() {
                         </button>
                       )}
                       {/* Show Send Activation button at order level - whenever activation not yet sent */}
-                      {activeTab === 'digital' && 
+                      {activeTab === 'digital' &&
+                       usesDeliverDigitalApi &&
                        order.status === 'processing' && 
                        !order.activation_code_sent && (
                         <button
@@ -706,7 +728,26 @@ export default function Orders() {
                           <Mail className="h-5 w-5" />
                         </button>
                       )}
-                      {order.status === 'processing' && order.activation_code_sent && (
+                      {manualMarketDelivery &&
+                       (order.status === 'processing' || order.status === 'pending') &&
+                       order.yandex_status !== 'DELIVERED' && (
+                        <button
+                          onClick={() =>
+                            setMarkDeliveredConfirm({
+                              isOpen: true,
+                              orderId: order.id,
+                              yandexOrderId: order.yandex_order_id,
+                            })
+                          }
+                          className="text-indigo-600 hover:text-indigo-900"
+                          title="Mark delivered on Yandex Market (after chat / Steam)"
+                          disabled={markDeliveredMutation.isPending}
+                        >
+                          <CheckCircle className="h-5 w-5" />
+                        </button>
+                      )}
+                      {usesDeliverDigitalApi &&
+                       order.status === 'processing' && order.activation_code_sent && (
                         <button
                           onClick={() => {
                             setCompleteConfirm({ isOpen: true, orderId: order.id })
@@ -759,6 +800,38 @@ export default function Orders() {
                   </td>
                 </tr>
                 
+                {isExpanded && order.delivery_type === 'DIGITAL' && (
+                  <tr className="bg-blue-50 border-l-4 border-blue-300" onClick={(e) => e.stopPropagation()}>
+                    <td colSpan={activeTab === 'digital' ? 11 : 9} className="px-6 py-3 text-sm text-gray-800">
+                      <div className="font-medium text-gray-900 mb-1">
+                        Digital delivery: {order.digital_goods_type || 'EMAIL'}
+                      </div>
+                      {order.digital_goods_type === 'STEAM_GIFT' && order.steam_link && (
+                        <p className="mb-1">
+                          Steam friend link:{' '}
+                          <a
+                            href={order.steam_link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-blue-600 underline inline-flex items-center gap-1"
+                          >
+                            Open link <ExternalLink className="h-3 w-3" />
+                          </a>
+                        </p>
+                      )}
+                      {manualMarketDelivery ? (
+                        <p className="text-gray-600">
+                          Fulfill in Yandex Market chat{order.digital_goods_type === 'STEAM_GIFT' ? ' / Steam' : ''}, then
+                          use &quot;Mark delivered on Market&quot; within 3 hours.
+                        </p>
+                      ) : (
+                        <p className="text-gray-600">
+                          After status PROCESSING, send activation via Market within 30 minutes (deliverDigitalGoods).
+                        </p>
+                      )}
+                    </td>
+                  </tr>
+                )}
                 {/* Expanded product rows - show for ALL orders when expanded */}
                 {isExpanded && hasItems && orderItems && orderItems.map((item, idx) => (
                   <tr key={`${order.id}-item-${idx}`} className="bg-white border-l-4 border-blue-200" onClick={(e) => e.stopPropagation()}>
@@ -874,6 +947,25 @@ export default function Orders() {
           isLoading={sendActivationMutation.isPending}
         />
       )}
+
+      <ConfirmationModal
+        isOpen={markDeliveredConfirm.isOpen}
+        title="Mark delivered on Market"
+        message={
+          markDeliveredConfirm.yandexOrderId
+            ? `Confirm order ${markDeliveredConfirm.yandexOrderId} is fulfilled (chat / Steam) and report DELIVERED to Yandex?`
+            : 'Report this order as DELIVERED to Yandex Market?'
+        }
+        confirmText="Mark delivered"
+        cancelText="Not yet"
+        variant="default"
+        onConfirm={() => {
+          const id = markDeliveredConfirm.orderId
+          setMarkDeliveredConfirm({ isOpen: false, orderId: null, yandexOrderId: null })
+          if (id) markDeliveredMutation.mutate(id)
+        }}
+        onCancel={() => setMarkDeliveredConfirm({ isOpen: false, orderId: null, yandexOrderId: null })}
+      />
 
       <ConfirmationModal
         isOpen={cancelConfirm.isOpen}

@@ -206,6 +206,27 @@ class OrderService:
                         if not already_completed:
                             # Automatically complete the order by sending activation to Yandex for all items
                             try:
+                                order_data = all_orders[0].yandex_order_data or {}
+                                if isinstance(order_data, dict) and "order" in order_data:
+                                    order_data = order_data["order"]
+                                from app.yandex_digital import (
+                                    digital_delivery_meta,
+                                    uses_deliver_digital_goods,
+                                )
+
+                                dg_type = digital_delivery_meta(
+                                    order_data if isinstance(order_data, dict) else {}
+                                ).get("digital_goods_type")
+                                if not uses_deliver_digital_goods(dg_type):
+                                    print(
+                                        f"ℹ️  Auto-activation skipped for {order.yandex_order_id}: "
+                                        f"digital delivery type {dg_type} requires manual Market delivery"
+                                    )
+                                    return {
+                                        "success": True,
+                                        "message": "Order fulfilled locally (manual Market delivery required)",
+                                        "activation_key": activation_key.key,
+                                    }
                                 complete_result = self.complete_order_with_all_items(all_orders)
                                 if complete_result.get("success"):
                                     return {
@@ -383,6 +404,38 @@ class OrderService:
             order_data = yandex_order_data["orders"][0]
         else:
             order_data = yandex_order_data
+
+        from app.yandex_digital import (
+            digital_delivery_meta,
+            requires_manual_delivered_status,
+            uses_deliver_digital_goods,
+        )
+
+        delivery_meta = digital_delivery_meta(order_data)
+        if requires_manual_delivered_status(delivery_meta["digital_goods_type"]):
+            dg = delivery_meta["digital_goods_type"]
+            return {
+                "success": False,
+                "message": (
+                    f"This order uses {dg} delivery on Yandex. Fulfill in Market chat"
+                    + (" / Steam" if dg == "STEAM_GIFT" else "")
+                    + ', then use "Mark delivered on Market".'
+                ),
+            }
+
+        yandex_status = (order_data.get("status") or "").upper()
+        if uses_deliver_digital_goods(delivery_meta["digital_goods_type"]) and yandex_status in (
+            "PENDING",
+            "UNPAID",
+            "RESERVED",
+            "PLACING",
+            "",
+        ):
+            try:
+                self.yandex_api.accept_order(yandex_order_id)
+                print(f"✅ Accepted order {yandex_order_id} on Yandex before deliverDigitalGoods")
+            except Exception as e:
+                print(f"⚠️  accept_order before deliverDigitalGoods: {e}")
         
         items_data = order_data.get("items", [])
         if not items_data:
@@ -827,6 +880,55 @@ class OrderService:
             return {"success": True, "message": "Order completed successfully - digital goods delivered to Yandex"}
         except Exception as e:
             return {"success": False, "message": f"Failed to complete order: {str(e)}"}
+
+    def mark_delivered_on_marketplace(self, yandex_order_id: str) -> Dict:
+        """PUT DELIVERED on Yandex — for STEAM_GIFT / CHAT digital orders after manual fulfillment."""
+        all_orders = self.db.query(models.Order).filter(
+            models.Order.yandex_order_id == yandex_order_id,
+            models.Order.business_id == self.business_id,
+        ).all()
+        if not all_orders:
+            return {"success": False, "message": "Order not found"}
+
+        base = all_orders[0]
+        order_data = base.yandex_order_data or {}
+        if isinstance(order_data, dict) and "order" in order_data:
+            order_data = order_data["order"]
+        from app.yandex_digital import digital_delivery_meta, requires_manual_delivered_status
+
+        meta = digital_delivery_meta(order_data if isinstance(order_data, dict) else {})
+        if meta["delivery_type"] != "DIGITAL":
+            return {"success": False, "message": "Only digital orders can be marked delivered on Market"}
+        if not requires_manual_delivered_status(meta["digital_goods_type"]):
+            return {
+                "success": False,
+                "message": (
+                    "deliverDigitalGoods is used for this order type "
+                    f"({meta['digital_goods_type'] or 'EMAIL'}). Send activation instead."
+                ),
+            }
+
+        if not self.yandex_api or not self.yandex_api.campaign_id:
+            return {"success": False, "message": "Yandex campaign_id is required"}
+
+        self.yandex_api.mark_order_delivered(yandex_order_id)
+        fresh = self.yandex_api.get_order(yandex_order_id)
+        from app.routers.webhooks import _map_yandex_status
+
+        mapped = _map_yandex_status(fresh.get("status", "DELIVERED"))
+        for row in all_orders:
+            row.yandex_order_data = fresh
+            row.yandex_status = fresh.get("status")
+            if row.status != models.OrderStatus.FINISHED:
+                row.status = mapped
+            if not row.completed_at:
+                row.completed_at = datetime.utcnow()
+        self.db.commit()
+        return {
+            "success": True,
+            "message": "Order marked DELIVERED on Yandex Market",
+            "yandex_status": fresh.get("status"),
+        }
 
     def cancel_order_group(self, yandex_order_id: str) -> Dict:
         """Cancel all local rows for a Yandex order and cancel on the marketplace when possible."""

@@ -4,6 +4,7 @@ from app.database import get_db
 from app import models, schemas
 from app.auth import get_current_active_user, has_permission, get_business_id
 from app.store_context import get_current_store
+from app.config import settings as app_settings
 
 router = APIRouter()
 
@@ -98,3 +99,19 @@ def update_settings(
     db.commit()
     db.refresh(settings)
     return settings
+
+
+@router.get("/yandex-integration", response_model=schemas.YandexIntegrationInfo)
+def get_yandex_integration_urls(
+    current_user: models.User = Depends(get_current_active_user),
+):
+    """Webhook URLs to register in Yandex Partner API (push notifications for digital orders)."""
+    if not current_user.is_admin and not has_permission(current_user, "view_settings"):
+        raise HTTPException(status_code=403, detail="Permission required: view_settings")
+    base = (app_settings.PUBLIC_URL or "").rstrip("/")
+    if not base or "localhost" in base:
+        base = (app_settings.FRONTEND_URL or "").rstrip("/").replace(":3010", ":8010")
+    return schemas.YandexIntegrationInfo(
+        push_notifications_url=f"{base}/api/webhooks/yandex-market/notifications",
+        legacy_orders_webhook_url=f"{base}/api/webhooks/yandex-market/orders",
+    )

@@ -190,6 +190,9 @@ class Order(OrderBase):
     items: Optional[List[OrderItem]] = None  # All products/items in this order
     items_count: Optional[int] = None  # Number of products in this order
     delivery_type: Optional[str] = None  # "DIGITAL" or "DELIVERY" from Yandex API
+    digital_goods_type: Optional[str] = None  # EMAIL, ACTIVATION_CODE, STEAM_GIFT, CHAT
+    steam_link: Optional[str] = None  # STEAM_GIFT buyer friend link
+    requires_market_delivered: Optional[bool] = None  # STEAM_GIFT / CHAT need PUT DELIVERED
     has_client: Optional[bool] = False  # Whether a client already exists for this order
     marketplace: Optional[str] = None
     assigned_to_user_id: Optional[int] = None
@@ -339,6 +342,14 @@ class AppSettings(AppSettingsBase):
     
     class Config:
         from_attributes = True
+
+
+class YandexIntegrationInfo(BaseModel):
+    """URLs and notes for Yandex Partner cabinet (digital orders, push notifications)."""
+    push_notifications_url: str
+    legacy_orders_webhook_url: str
+    digital_orders_doc: str = "https://yandex.ru/dev/market/partner-api/doc/ru/step-by-step/digital"
+    push_notifications_doc: str = "https://yandex.ru/dev/market/partner-api/doc/ru/push-notifications/index"
 
 
 # Client Schemas

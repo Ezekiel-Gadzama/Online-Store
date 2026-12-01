@@ -43,6 +43,12 @@ export default function Settings() {
     queryFn: () => settingsApi.get(),
   })
 
+  const { data: yandexIntegration } = useQuery({
+    queryKey: ['yandex-integration'],
+    queryFn: () => settingsApi.getYandexIntegration(),
+    enabled: configTab === 'marketplace',
+  })
+
   const { user } = useAuth()
   const { currentStore, refreshStores } = useStore()
   const storeTypesMutation = useMutation({
@@ -268,9 +274,36 @@ export default function Settings() {
               </div>
 
               {configTab === 'marketplace' && (
-                <div>
-                  <h3 className="text-md font-medium text-gray-900 mb-3">Marketplace APIs</h3>
-                  <MarketplaceConnectionsPanel />
+                <div className="space-y-6">
+                  <fieldset>
+                    <h3 className="text-md font-medium text-gray-900 mb-3">Marketplace APIs</h3>
+                    <MarketplaceConnectionsPanel />
+                  </fieldset>
+                  {yandexIntegration && (
+                    <fieldset className="border border-gray-200 rounded-lg p-4 bg-gray-50">
+                      <legend className="px-1 text-sm font-medium text-gray-900">Yandex digital orders &amp; push notifications</legend>
+                      <p className="text-sm text-gray-600 mb-3">
+                        Register the notification URL in the Partner cabinet so new orders and status changes sync in real time.
+                        See{' '}
+                        <a href={yandexIntegration.digital_orders_doc} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline">
+                          digital order handling
+                        </a>{' '}
+                        and{' '}
+                        <a href={yandexIntegration.push_notifications_doc} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline">
+                          push notifications
+                        </a>
+                        .
+                      </p>
+                      <label className="block text-xs font-medium text-gray-500 mb-1">API notifications URL (recommended)</label>
+                      <code className="block text-xs bg-white border border-gray-200 rounded px-2 py-2 break-all mb-2">
+                        {yandexIntegration.push_notifications_url}
+                      </code>
+                      <label className="block text-xs font-medium text-gray-500 mb-1">Legacy orders webhook</label>
+                      <code className="block text-xs bg-white border border-gray-200 rounded px-2 py-2 break-all">
+                        {yandexIntegration.legacy_orders_webhook_url}
+                      </code>
+                    </fieldset>
+                  )}
                 </div>
               )}
 

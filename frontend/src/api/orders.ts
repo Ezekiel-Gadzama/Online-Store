@@ -25,12 +25,16 @@ export interface Order {
   quantity: number
   total_amount: number
   status: 'pending' | 'processing' | 'completed' | 'finished' | 'cancelled' | 'failed'
+  yandex_status?: string | null
   activation_code_sent: boolean
   activation_code_sent_at?: string
   profit: number
   items?: OrderItem[]  // All products/items in this order
   items_count?: number  // Number of products in this order
   delivery_type?: 'DIGITAL' | 'DELIVERY' | null  // Delivery type from Yandex API
+  digital_goods_type?: 'EMAIL' | 'ACTIVATION_CODE' | 'STEAM_GIFT' | 'CHAT' | null
+  steam_link?: string | null
+  requires_market_delivered?: boolean
   has_client?: boolean  // Whether a client already exists for this order
   created_at: string
   updated_at?: string
@@ -92,6 +96,11 @@ export const ordersApi = {
 
   cancel: async (id: number) => {
     const response = await apiClient.post(`/orders/${id}/cancel`)
+    return response.data
+  },
+
+  markDeliveredOnMarket: async (id: number) => {
+    const response = await apiClient.post(`/orders/${id}/mark-delivered`)
     return response.data
   },
 

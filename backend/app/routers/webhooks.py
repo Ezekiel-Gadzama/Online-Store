@@ -1,11 +1,75 @@
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app import models, schemas
 from app.services.order_service import OrderService
-from typing import Dict, Any
+from typing import Dict, Any, Optional, Tuple
 
 router = APIRouter()
+
+
+def _push_ack() -> Dict[str, str]:
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+    return {"version": "1.0.0", "name": "Online Store", "time": now}
+
+
+def _maybe_auto_deliver_digital_on_processing(
+    db: Session, order_data: Dict[str, Any], yandex_order_id: str
+) -> None:
+    """When Yandex moves a digital order to PROCESSING, run auto-activation if enabled."""
+    from app.yandex_digital import digital_delivery_meta, uses_deliver_digital_goods
+
+    if (order_data.get("status") or "").upper() != "PROCESSING":
+        return
+    meta = digital_delivery_meta(order_data)
+    if not uses_deliver_digital_goods(meta.get("digital_goods_type")):
+        return
+
+    orders = db.query(models.Order).filter(models.Order.yandex_order_id == yandex_order_id).all()
+    if not orders or any(o.activation_code_sent for o in orders):
+        return
+
+    business_id = orders[0].business_id
+    settings = (
+        db.query(models.AppSettings)
+        .filter(models.AppSettings.business_id == business_id)
+        .first()
+    )
+    if not settings or not settings.auto_activation_enabled:
+        return
+
+    svc = OrderService(db, business_id=business_id)
+    for row in orders:
+        product = db.query(models.Product).filter(models.Product.id == row.product_id).first()
+        if product and product.product_type == models.ProductType.DIGITAL:
+            try:
+                if not row.activation_key_id:
+                    svc.auto_fulfill_order(row)
+            except Exception as exc:
+                print(f"⚠️  auto_fulfill on PROCESSING webhook: {exc}")
+
+
+def _lookup_business_by_campaign(db: Session, campaign_id) -> Tuple[Optional[int], Optional[int]]:
+    if campaign_id is None:
+        return None, None
+    cid = str(campaign_id)
+    store = (
+        db.query(models.MarketStore)
+        .filter(models.MarketStore.yandex_campaign_id == cid)
+        .first()
+    )
+    if store:
+        return store.owner_id, store.id
+    settings = (
+        db.query(models.AppSettings)
+        .filter(models.AppSettings.yandex_campaign_id == cid)
+        .first()
+    )
+    if settings:
+        return settings.business_id, settings.store_id
+    return None, None
 
 
 def _map_yandex_status(yandex_status: str) -> models.OrderStatus:
@@ -26,13 +90,53 @@ def _map_yandex_status(yandex_status: str) -> models.OrderStatus:
     return status_mapping.get(yandex_status.upper(), models.OrderStatus.PENDING)
 
 
+@router.post("/yandex-market/notifications")
+async def yandex_market_push_notifications(
+    payload: Dict[str, Any],
+    db: Session = Depends(get_db),
+):
+    """Yandex Partner API push notifications (PING, ORDER_CREATED, ORDER_STATUS_UPDATED, …)."""
+    ack = _push_ack()
+    ntype = payload.get("notificationType")
+    if ntype == "PING":
+        return ack
+
+    if ntype not in (
+        "ORDER_CREATED",
+        "ORDER_STATUS_UPDATED",
+        "ORDER_UPDATED",
+        "ORDER_CANCELLED",
+    ):
+        return ack
+
+    order_id = payload.get("orderId")
+    if order_id is None:
+        return ack
+
+    business_id, _store_id = _lookup_business_by_campaign(db, payload.get("campaignId"))
+    try:
+        if business_id:
+            svc = OrderService(db, business_id=business_id)
+            order_data = svc.yandex_api.get_order(str(order_id))
+        else:
+            print(f"⚠️  Push {ntype} for order {order_id}: unknown campaignId={payload.get('campaignId')}")
+            return ack
+
+        legacy = {"event": "ORDER_STATUS_CHANGED", "order": order_data}
+        await yandex_market_webhook(legacy, db)
+    except Exception as e:
+        print(f"⚠️  Push notification {ntype} order {order_id}: {e}")
+    return ack
+
+
 @router.post("/yandex-market/orders")
 async def yandex_market_webhook(
     payload: Dict[str, Any],
     db: Session = Depends(get_db)
 ):
     """
-    Webhook endpoint for Yandex Market order notifications.
+    Legacy JSON webhook or nested order body. Official push notifications use
+    POST /yandex-market/notifications (notificationType).
     
     Yandex Market sends order data with 'items' array containing:
     - id: item ID (needed for deliverDigitalGoods)
@@ -43,6 +147,9 @@ async def yandex_market_webhook(
     Customer info uses 'buyer' field (not 'customer').
     """
     try:
+        if payload.get("notificationType"):
+            return await yandex_market_push_notifications(payload, db)
+
         event_type = payload.get("event")
         order_data = payload.get("order", {})
         
@@ -190,7 +297,11 @@ async def yandex_market_webhook(
                         print(f"  ✅ Webhook: Created missing order record for product {product.id} ({product.name}) in order {yandex_order_id}")
                 
                 db.commit()
-                
+                try:
+                    _maybe_auto_deliver_digital_on_processing(db, order_data, yandex_order_id)
+                except Exception as exc:
+                    print(f"⚠️  post-update auto deliver: {exc}")
+
                 return {"success": True, "message": "Order updated"}
             else:
                 # Create new order - use shared parser from main.py

@@ -791,6 +791,30 @@ class YandexMarketAPI:
         except httpx.HTTPError as e:
             raise Exception(f"Failed to accept order on Yandex Market: {str(e)}")
 
+    def mark_order_delivered(self, order_id: str) -> Dict:
+        """PUT v2/.../status with DELIVERED — required for STEAM_GIFT and CHAT digital orders."""
+        if not self.campaign_id:
+            raise ValueError("campaign_id is required to mark orders delivered on Yandex Market")
+        url = f"{self.base_url}/v2/campaigns/{self.campaign_id}/orders/{order_id}/status"
+        payload = {"order": {"status": "DELIVERED"}}
+        try:
+            response = self._make_request(
+                "PUT",
+                url,
+                json=payload,
+                headers=self._get_headers(),
+                timeout=30.0,
+            )
+            response.raise_for_status()
+            if response.text:
+                return response.json()
+            return {"success": True}
+        except httpx.HTTPError as e:
+            detail = ""
+            if hasattr(e, "response") and e.response:
+                detail = f" — {e.response.status_code}: {e.response.text}"
+            raise Exception(f"Failed to mark order delivered on Yandex Market{detail}") from e
+
     def cancel_order_on_marketplace(
         self, order_id: str, substatus: str = "SHOP_FAILED"
     ) -> Dict:

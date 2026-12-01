@@ -439,10 +439,16 @@ def get_orders(
         ]
         
         # Extract delivery type from yandex_order_data
-        delivery_type = None
-        delivery_info = yandex_order_data.get("delivery", {})
-        if isinstance(delivery_info, dict):
-            delivery_type = delivery_info.get("type")  # "DIGITAL" or "DELIVERY"
+        from app.yandex_digital import digital_delivery_meta, requires_manual_delivered_status
+
+        order_payload = yandex_order_data if isinstance(yandex_order_data, dict) else {}
+        if isinstance(order_payload, dict) and "order" in order_payload:
+            order_payload = order_payload["order"]
+        delivery_meta = digital_delivery_meta(order_payload if isinstance(order_payload, dict) else {})
+        delivery_type = delivery_meta.get("delivery_type")
+        digital_goods_type = delivery_meta.get("digital_goods_type")
+        steam_link = delivery_meta.get("steam_link")
+        requires_market_delivered = requires_manual_delivered_status(digital_goods_type)
         
         # Auto-complete DELIVERED orders: If Yandex status is DELIVERED and we've sent activation codes, mark as completed
         # But only if status is not already FINISHED (manual override takes precedence)
@@ -502,7 +508,10 @@ def get_orders(
             "items": order_item_objects,  # All products in this order (as OrderItem objects)
             "items_count": len(order_items),  # Number of products
             "activation_code_sent": all_activation_sent,  # True only if ALL items have activation sent
-            "delivery_type": delivery_type,  # "DIGITAL" or "DELIVERY"
+            "delivery_type": delivery_type,
+            "digital_goods_type": digital_goods_type,
+            "steam_link": steam_link,
+            "requires_market_delivered": requires_market_delivered,
             "status": base_order.status,  # CRITICAL: Use actual database status (FINISHED takes precedence over everything)
             "has_client": has_client,  # Whether a client already exists for this order
             "marketplace": base_order.marketplace or "yandex",
@@ -892,6 +901,28 @@ def mark_order_finished(
     }
     
     return {"success": True, "message": "Order marked as finished", "order": order_dict}
+
+
+@router.post("/{order_id}/mark-delivered", response_model=dict)
+def mark_order_delivered_on_market(
+    order_id: int,
+    current_user: models.User = Depends(get_current_active_user),
+    db: Session = Depends(get_db),
+):
+    """Mark a STEAM_GIFT or CHAT digital order as DELIVERED on Yandex Market."""
+    business_id = get_business_id(current_user)
+    order = db.query(models.Order).filter(
+        models.Order.id == order_id,
+        models.Order.business_id == business_id,
+    ).first()
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+
+    order_service = OrderService(db, business_id=business_id)
+    result = order_service.mark_delivered_on_marketplace(order.yandex_order_id)
+    if not result.get("success"):
+        raise HTTPException(status_code=400, detail=result.get("message", "Failed"))
+    return result
 
 
 @router.post("/{order_id}/cancel", response_model=dict)

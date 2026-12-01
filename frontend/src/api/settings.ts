@@ -45,6 +45,13 @@ export interface AppSettingsUpdate {
   timezone?: string
 }
 
+export interface YandexIntegrationInfo {
+  push_notifications_url: string
+  legacy_orders_webhook_url: string
+  digital_orders_doc: string
+  push_notifications_doc: string
+}
+
 export const settingsApi = {
   get: async () => {
     const response = await apiClient.get<AppSettings>('settings/')
@@ -53,6 +60,11 @@ export const settingsApi = {
   
   update: async (data: AppSettingsUpdate) => {
     const response = await apiClient.put<AppSettings>('settings/', data)
+    return response.data
+  },
+
+  getYandexIntegration: async () => {
+    const response = await apiClient.get<YandexIntegrationInfo>('settings/yandex-integration')
     return response.data
   },
 }
