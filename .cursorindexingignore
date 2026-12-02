@@ -1,0 +1,13 @@
+# Out of default codebase index / search (still readable when a path is named).
+
+backups/
+media/
+node_modules/
+frontend/node_modules/
+frontend/dist/
+build/
+dist/
+__pycache__/
+*.pyc
+.cursor/
+docs/yandex-api-reference/

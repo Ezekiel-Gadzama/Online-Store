@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Script to download Yandex Market Partner API documentation pages
-and save them to .cursor/rules folder for Cursor AI to use.
+and save them under docs/yandex-api-reference/ (not .cursor/rules — that slows the agent).
 
 Requires: beautifulsoup4
 Install with: pip install beautifulsoup4
@@ -311,7 +311,7 @@ YANDEX_DOCS_URLS = [
 ]
 
 # Output folder
-OUTPUT_FOLDER = Path(".cursor/rules")
+OUTPUT_FOLDER = Path("docs/yandex-api-reference")
 
 def sanitize_filename(url):
     """Convert URL to a safe filename."""

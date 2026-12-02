@@ -1,0 +1,20 @@
+---
+description: VPS deploy/migrate — native default, Docker only when user asks
+alwaysApply: true
+---
+
+# Online Store — VPS (native default)
+
+| | |
+|--|--|
+| Production | `45.61.177.48` |
+| Default seed owner | `@kateskate` via `VPS_DEFAULT_OWNER_*` on **fresh** deploy only |
+
+## Rules
+
+1. **VPS production = native** (`infra/vps/`, systemd). Do not install Docker on the VPS unless the user explicitly requests Docker on that host.
+2. **Local dev** may use `docker-compose.dev.yml`. There is no Docker VPS compose in this repo.
+3. **New VPS setup:** `scripts/deploy_vps.py` → native stack → `init_db` → optional `seed_default_owner.py` if `VPS_DEFAULT_OWNER_PASSWORD` is set (fresh). Not for migrations.
+4. **Another VPS:** full clone via `migrate_vps_data.py` or deploy without `--fresh` (auto-clones from production). Never empty DB unless user passes `--fresh`.
+5. **Migration:** `data.sql` + `media.tar.gz` + `.env`; run `grant-db.sh` after restore; verify users + `market_stores` counts.
+6. Never paste secrets into chat. Playbook: `docs/VPS_AGENT_PLAYBOOK.md`.

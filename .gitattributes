@@ -1,0 +1,2 @@
+infra/vps/*.sh text eol=lf
+scripts/vps_backup.sh text eol=lf

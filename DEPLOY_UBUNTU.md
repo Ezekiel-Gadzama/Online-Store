@@ -285,7 +285,7 @@ Backend `requirements.txt` includes: FastAPI, Uvicorn, SQLAlchemy, Alembic, Pyda
   You're in the wrong directory. The frontend (and `package.json`) is in `frontend/`. Run `npm run dev` from the project root as: `cd frontend && npm run dev`.
 
 - **401 / CORS**  
-  Set `FRONTEND_URL` and `PUBLIC_URL` in `.env` to the URL you use in the browser (e.g. `http://144.172.117.31:3000`).
+  Set `FRONTEND_URL` and `PUBLIC_URL` in `.env` to the URL you use in the browser (e.g. `http://your-server:3010` and `http://your-server:8010`).
 
 - **SMTP / emails**  
   Configure SMTP in the app Settings and ensure the VPS can reach the SMTP server (e.g. outbound port 587 allowed).

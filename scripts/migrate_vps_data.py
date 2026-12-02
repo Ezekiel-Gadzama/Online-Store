@@ -1,46 +1,241 @@
 #!/usr/bin/env python3
-"""Backup old VPS (JSON + media + .env), deploy code to new VPS, restore data."""
+"""Backup Online Store on old VPS, restore on new VPS (systemd + native Postgres).
+
+Requires: pip install paramiko
+
+Environment (never commit):
+  VPS_PASSWORD / VPS_OLD_PASSWORD — root on source host
+  VPS_NEW_PASSWORD — root on target host
+  VPS_OLD_HOST, VPS_NEW_HOST — override defaults (production: 45.61.177.48)
+"""
 from __future__ import annotations
 
 import argparse
 import os
-import subprocess
+import re
 import sys
-import tempfile
+from datetime import datetime, timezone
 from pathlib import Path
 
-import paramiko
+try:
+    import paramiko
+except ImportError:
+    print("Install paramiko:  python -m pip install paramiko", file=sys.stderr)
+    raise
 
-DEFAULT_OLD = "144.172.100.41"
-DEFAULT_NEW = "144.172.118.15"
-REMOTE_DIR = "/opt/online-store"
+PRODUCTION_HOST = "45.61.177.48"
+DEFAULT_OLD = os.environ.get("VPS_OLD_HOST", PRODUCTION_HOST)
+DEFAULT_NEW = os.environ.get("VPS_NEW_HOST", PRODUCTION_HOST)
+REMOTE_SCRIPT = "/root/vps_backup.sh"
+APP_DIR = "/opt/online-store"
 
 
-def ssh_run(client: paramiko.SSHClient, cmd: str, timeout: int = 600) -> tuple[int, str, str]:
-    print(f"$ {cmd[:200]}...")
+def ssh_run(
+    client: paramiko.SSHClient, cmd: str, timeout: int = 900
+) -> tuple[int, str, str]:
+    preview = cmd if len(cmd) < 220 else cmd[:217] + "..."
+    print(f"$ {preview}")
     _, stdout, stderr = client.exec_command(cmd, timeout=timeout)
     code = stdout.channel.recv_exit_status()
-    out = stdout.read().decode()
-    err = stderr.read().decode()
+    out = stdout.read().decode(errors="replace")
+    err = stderr.read().decode(errors="replace")
     if out.strip():
-        print(out[-3000:])
+        print(out[-4000:])
     if err.strip() and code != 0:
-        print(err[-1500:], file=sys.stderr)
+        print(err[-2000:], file=sys.stderr)
     return code, out, err
+
+
+def connect(host: str, password: str) -> paramiko.SSHClient:
+    client = paramiko.SSHClient()
+    client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+    client.connect(host, username="root", password=password, timeout=30)
+    return client
+
+
+def upload_backup_script(client: paramiko.SSHClient, local_script: Path) -> None:
+    sftp = client.open_sftp()
+    with sftp.file(REMOTE_SCRIPT, "w") as remote:
+        remote.write(local_script.read_text(encoding="utf-8"))
+    sftp.close()
+    ssh_run(client, f"sed -i 's/\\r$//' {REMOTE_SCRIPT} && chmod +x {REMOTE_SCRIPT}")
+
+
+def run_backup_on_old(client: paramiko.SSHClient, tag: str, local_repo: Path) -> tuple[str, str]:
+    upload_backup_script(client, local_repo / "scripts" / "vps_backup.sh")
+    code, out, _ = ssh_run(client, f"bash {REMOTE_SCRIPT} {tag}", timeout=1800)
+    if code != 0:
+        raise RuntimeError("vps_backup.sh failed on old host")
+    bundle = ""
+    export_root = ""
+    for line in out.splitlines():
+        if line.startswith("BUNDLE="):
+            bundle = line.split("=", 1)[1].strip()
+        if line.startswith("EXPORT_ROOT="):
+            export_root = line.split("=", 1)[1].strip()
+    if not bundle:
+        bundle = f"/root/online-store-export-{tag}-bundle.tar.gz"
+    return bundle, export_root
+
+
+def sftp_get(client: paramiko.SSHClient, remote: str, local: Path) -> None:
+    local.parent.mkdir(parents=True, exist_ok=True)
+    sftp = client.open_sftp()
+    sftp.get(remote, str(local))
+    sftp.close()
+
+
+def restore_on_new(
+    client: paramiko.SSHClient,
+    bundle_remote: str,
+    old_host: str,
+    new_host: str,
+    repo_root: Path,
+) -> None:
+    work = "/root/online-store-restore"
+    ssh_run(client, f"rm -rf {work} && mkdir -p {work}")
+    ssh_run(client, f"cp {bundle_remote} {work}/bundle.tar.gz && tar -xzf {work}/bundle.tar.gz -C {work}")
+
+    code, out, _ = ssh_run(client, f"ls -d {work}/online-store-export-* 2>/dev/null | head -1")
+    export_dir = out.strip() or f"{work}/online-store-export-unknown"
+    full = f"{export_dir}/full-migration"
+
+    ssh_run(client, f"bash {APP_DIR}/infra/vps/provision.sh", timeout=1200)
+    ssh_run(client, f"bash {APP_DIR}/infra/vps/database.sh", timeout=600)
+    ssh_run(client, "systemctl stop online-store-api 2>/dev/null || true")
+    ssh_run(
+        client,
+        "sudo -u postgres psql -q -c "
+        "\"SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname='online_store' AND pid <> pg_backend_pid();\"",
+        timeout=60,
+    )
+    ssh_run(client, "sudo -u postgres psql -q -c 'DROP DATABASE IF EXISTS online_store;'", timeout=60)
+    ssh_run(client, f"bash {APP_DIR}/infra/vps/database.sh", timeout=600)
+
+    data_sql = f"{full}/postgres/data.sql"
+    if ssh_run(client, f"test -f {data_sql}")[0] != 0:
+        raise RuntimeError(f"Missing {data_sql} in backup bundle")
+
+    ssh_run(
+        client,
+        f"cp {full}/app.env {APP_DIR}/.env && "
+        f"sed -i 's/{re.escape(old_host)}/{new_host}/g' {APP_DIR}/.env",
+    )
+
+    tmp_sql = "/tmp/online-store-restore-data.sql"
+    scrub_sql = "/tmp/online-store-restore-scrubbed.sql"
+    ssh_run(
+        client,
+        f"install -m 644 -o postgres -g postgres {data_sql} {tmp_sql} && "
+        f"sed -e '/^SET transaction_timeout/d' "
+        f"-e '/^SET idle_in_transaction_session_timeout/d' "
+        f"-e '/^\\\\restrict /d' -e '/^\\\\unrestrict /d' "
+        f"-e '/^SET default_table_access_method/d' "
+        f"{tmp_sql} > {scrub_sql}",
+        timeout=120,
+    )
+    ssh_run(
+        client,
+        f"sudo -u postgres psql -q -d online_store -v ON_ERROR_STOP=0 -f {scrub_sql}",
+        timeout=1800,
+    )
+    ssh_run(client, f"bash {APP_DIR}/infra/vps/grant-db.sh", timeout=60)
+
+    users = ssh_run(
+        client,
+        "sudo -u postgres psql -d online_store -Atq -c \"SELECT count(*) FROM users\" 2>/dev/null || echo 0",
+        timeout=30,
+    )[1].strip()
+    stores = ssh_run(
+        client,
+        "sudo -u postgres psql -d online_store -Atq -c \"SELECT count(*) FROM market_stores\" 2>/dev/null || echo 0",
+        timeout=30,
+    )[1].strip()
+    products = ssh_run(
+        client,
+        "sudo -u postgres psql -d online_store -Atq -c \"SELECT count(*) FROM products\" 2>/dev/null || echo 0",
+        timeout=30,
+    )[1].strip()
+    print(f"Restored counts: users={users} stores={stores} products={products}")
+    readme = f"{export_dir}/README.json"
+    if ssh_run(client, f"test -f {readme}")[0] == 0:
+        code, meta_out, _ = ssh_run(client, f"cat {readme}", timeout=30)
+        if code == 0:
+            print(meta_out.strip())
+    if users in ("0", "") or (stores in ("0", "") and products in ("0", "")):
+        raise RuntimeError(
+            "Database restore incomplete (missing users or business data). "
+            "Re-run backup from the source VPS with scripts/vps_backup.sh."
+        )
+
+    etc_src = f"{full}/etc-online-store"
+    if ssh_run(client, f"test -d {etc_src}")[0] == 0:
+        ssh_run(client, "mkdir -p /etc/online-store")
+        ssh_run(client, f"cp -a {etc_src}/. /etc/online-store/")
+
+    media = f"{full}/media.tar.gz"
+    if ssh_run(client, f"test -f {media}")[0] == 0:
+        ssh_run(client, f"tar -xzf {media} -C {APP_DIR}", timeout=1800)
+        ssh_run(
+            client,
+            f"chown -R onlinestore:onlinestore {APP_DIR}/media 2>/dev/null || true",
+            timeout=120,
+        )
+        code, media_stat, _ = ssh_run(
+            client,
+            f"du -sh {APP_DIR}/media 2>/dev/null || echo 'media missing'",
+            timeout=60,
+        )
+        if code == 0:
+            print(f"Restored media: {media_stat.strip()}")
+    else:
+        print("Warning: backup had no media.tar.gz (product images/uploads may be missing)")
+
+    patch = f"""python3 <<'PY'
+from pathlib import Path
+import re
+p = Path("{APP_DIR}/.env")
+t = p.read_text(encoding="utf-8")
+t = t.replace("{old_host}", "{new_host}")
+for key, val in [
+    ("PUBLIC_URL", "http://{new_host}:8010"),
+    ("FRONTEND_URL", "http://{new_host}:3010"),
+]:
+    if re.search(rf"^{{re.escape(key)}}=", t, flags=re.M):
+        t = re.sub(rf"^{{re.escape(key)}}=.*$", f"{{key}}={{val}}", t, flags=re.M)
+    else:
+        t += f"\\n{{key}}={{val}}\\n"
+p.write_text(t, encoding="utf-8")
+PY"""
+    ssh_run(client, patch)
+
+    ssh_run(client, f"bash {APP_DIR}/infra/vps/database.sh", timeout=300)
+    ssh_run(client, f"VPS_IP={new_host} bash {APP_DIR}/infra/vps/stack.sh", timeout=3600)
+    ssh_run(
+        client,
+        f"cd {APP_DIR}/backend && sudo -u onlinestore bash -lc "
+        f"'source venv/bin/activate && set -a && source {APP_DIR}/.env && set +a && "
+        f"python scripts/vps_bootstrap.py'",
+        timeout=300,
+    )
+    ssh_run(client, "curl -sf http://127.0.0.1:8010/api/health || curl -sf http://127.0.0.1:8000/api/health || true")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--old-host", default=os.environ.get("VPS_OLD_HOST", DEFAULT_OLD))
     parser.add_argument("--new-host", default=os.environ.get("VPS_NEW_HOST", DEFAULT_NEW))
-    parser.add_argument("--old-password", default=os.environ.get("VPS_PASSWORD", ""))
+    parser.add_argument(
+        "--old-password",
+        default=os.environ.get("VPS_PASSWORD") or os.environ.get("VPS_OLD_PASSWORD", ""),
+    )
     parser.add_argument("--new-password", default=os.environ.get("VPS_NEW_PASSWORD", ""))
     parser.add_argument("--backup-only", action="store_true")
-    parser.add_argument("--skip-backup", action="store_true", help="Use existing bundle on new host")
-    parser.add_argument("--bundle-name", help="export-YYYYMMDD-HHMMSS folder name (without -bundle)")
+    parser.add_argument("--skip-backup", action="store_true")
+    parser.add_argument("--bundle-local", type=Path, help="Use existing local bundle tar.gz")
     args = parser.parse_args()
 
-    if not args.old_password:
+    if not args.skip_backup and not args.old_password:
         print("Set VPS_PASSWORD for old server")
         return 1
     if not args.backup_only and not args.new_password:
@@ -51,152 +246,56 @@ def main() -> int:
     local_backups = root / "backups"
     local_backups.mkdir(exist_ok=True)
 
-    tag = args.bundle_name or __import__("datetime").datetime.utcnow().strftime("%Y%m%d-%H%M%S")
-    backup_name = tag if tag.startswith("export-") else f"export-{tag}"
-    bundle_file = f"{backup_name}-bundle.tar.gz"
-    local_tar = local_backups / bundle_file
+    tag = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    bundle_name = f"online-store-export-{tag}-bundle.tar.gz"
+    local_tar = local_backups / bundle_name
 
     if not args.skip_backup:
-        old = paramiko.SSHClient()
-        old.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-        old.connect(args.old_host, username="root", password=args.old_password, timeout=25)
+        old = connect(args.old_host, args.old_password)
         try:
-            ssh_run(
-                old,
-                f"cd {REMOTE_DIR} && git pull origin main 2>/dev/null || true",
-            )
-            container_backup_root = "/app/media/.migration-backup"
-            code, _, err = ssh_run(
-                old,
-                f"cd {REMOTE_DIR} && docker compose -f docker-compose.vps.yml exec -T "
-                f"-e VPS_HOST={args.old_host} -e BACKUP_ROOT={container_backup_root} backend "
-                f"python scripts/db_json_backup.py --tag {backup_name.replace('export-', '')} "
-                f"--source-host {args.old_host}",
-                timeout=300,
-            )
-            if code != 0:
-                return code
-
-            ssh_run(
-                old,
-                f"mkdir -p {REMOTE_DIR}/backups && "
-                f"rm -rf {REMOTE_DIR}/backups/{backup_name} && "
-                f"mv {REMOTE_DIR}/media/.migration-backup/{backup_name} {REMOTE_DIR}/backups/",
-                timeout=120,
-            )
-
-            code, _, _ = ssh_run(
-                old,
-                f"cd {REMOTE_DIR} && tar czf backups/{bundle_file} "
-                f"backups/{backup_name} media .env",
-                timeout=600,
-            )
-            if code != 0:
-                return 1
-
-            sftp = old.open_sftp()
-            sftp.get(f"{REMOTE_DIR}/backups/{bundle_file}", str(local_tar))
-            sftp.close()
-            print(f"Saved local copy: {local_tar} ({local_tar.stat().st_size // 1024} KiB)")
+            bundle_remote, _ = run_backup_on_old(old, tag, root)
+            sftp_get(old, bundle_remote, local_tar)
+            print(f"Saved {local_tar} ({local_tar.stat().st_size // 1024} KiB)")
         finally:
             old.close()
 
     if args.backup_only:
-        print("Backup-only complete.")
         return 0
 
-    if not local_tar.is_file() and not args.skip_backup:
+    if not local_tar.is_file() and args.bundle_local:
+        local_tar = args.bundle_local
+
+    if not local_tar.is_file():
         print(f"Missing bundle {local_tar}")
         return 1
 
-    deploy = root / "scripts" / "deploy_vps.py"
-    subprocess.run(
-        [
-            sys.executable,
-            str(deploy),
-            "--host",
-            args.new_host,
-            "--password",
-            args.new_password,
-            "--skip-env",
-        ],
-        cwd=root,
-        check=False,
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "deploy_vps", root / "scripts" / "deploy_vps.py"
+    )
+    deploy_vps = importlib.util.module_from_spec(spec)
+    assert spec and spec.loader
+    spec.loader.exec_module(deploy_vps)
+
+    deploy_vps.deploy_bundle(
+        host=args.new_host,
+        password=args.new_password,
+        skip_env=True,
+        prepare_only=True,
     )
 
-    new = paramiko.SSHClient()
-    new.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    new.connect(args.new_host, username="root", password=args.new_password, timeout=25)
+    new = connect(args.new_host, args.new_password)
     try:
-        if local_tar.is_file():
-            sftp = new.open_sftp()
-            sftp.put(str(local_tar), f"{REMOTE_DIR}/backups/{bundle_file}")
-            sftp.close()
-
-        ssh_run(new, f"mkdir -p {REMOTE_DIR}/backups {REMOTE_DIR}/media")
-        ssh_run(new, f"cd {REMOTE_DIR} && tar xzf backups/{bundle_file}")
-
-        ssh_run(
-            new,
-            f"cd {REMOTE_DIR} && docker compose -f docker-compose.vps.yml down",
-            timeout=120,
-        )
-        ssh_run(new, "docker volume rm online_store_postgres_data 2>/dev/null || true")
-        ssh_run(new, "docker volume create online_store_postgres_data")
-
-        patch = f"""python3 <<'PY'
-from pathlib import Path
-p = Path("{REMOTE_DIR}/.env")
-if not p.exists():
-    raise SystemExit(1)
-t = p.read_text(encoding="utf-8")
-t = t.replace("{args.old_host}", "{args.new_host}")
-if "PUBLIC_URL=" in t:
-    import re
-    t = re.sub(r"^PUBLIC_URL=.*$", "PUBLIC_URL=http://{args.new_host}:8010", t, flags=re.M)
-else:
-    t += "\\nPUBLIC_URL=http://{args.new_host}:8010\\n"
-if "FRONTEND_URL=" in t:
-    t = re.sub(r"^FRONTEND_URL=.*$", "FRONTEND_URL=http://{args.new_host}:3010", t, flags=re.M)
-else:
-    t += "\\nFRONTEND_URL=http://{args.new_host}:3010\\n"
-p.write_text(t, encoding="utf-8")
-print("Updated .env for new host")
-PY"""
-        ssh_run(new, patch)
-
-        ssh_run(
-            new,
-            f"cd {REMOTE_DIR} && docker compose -f docker-compose.vps.yml up -d --build",
-            timeout=3600,
-        )
-        ssh_run(
-            new,
-            f"cd {REMOTE_DIR} && docker compose -f docker-compose.vps.yml exec -T backend python init_db.py",
-            timeout=300,
-        )
-        ssh_run(
-            new,
-            f"docker cp {REMOTE_DIR}/backups/{backup_name}/full-migration "
-            f"online-store-backend:/tmp/full-migration",
-            timeout=120,
-        )
-        ssh_run(
-            new,
-            f"cd {REMOTE_DIR} && docker compose -f docker-compose.vps.yml exec -T backend "
-            f"python scripts/db_json_restore.py /tmp/full-migration --yes",
-            timeout=600,
-        )
-        ssh_run(
-            new,
-            f"cd {REMOTE_DIR} && docker compose -f docker-compose.vps.yml restart backend frontend",
-        )
-        ssh_run(new, f"curl -sf http://127.0.0.1:8010/api/health || true")
-
-        print(f"\nNew site: http://{args.new_host}:3010")
-        print(f"API:      http://{args.new_host}:8010/api/health")
-        print(f"Local backup: {local_tar}")
-        print(f"JSON layout: {local_backups / backup_name} (after extracting bundle locally if needed)")
+        remote_bundle = f"{APP_DIR}/backups/{bundle_name}"
+        ssh_run(new, f"mkdir -p {APP_DIR}/backups")
+        sftp = new.open_sftp()
+        sftp.put(str(local_tar), remote_bundle)
+        sftp.close()
+        restore_on_new(new, remote_bundle, args.old_host, args.new_host, root)
+        print(f"\nUI:  http://{args.new_host}:3010")
+        print(f"API: http://{args.new_host}:8010/api/health")
+        print(f"Backup: {local_tar}")
     finally:
         new.close()
 

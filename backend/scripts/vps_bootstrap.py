@@ -1,13 +1,14 @@
 """
 Fresh VPS bootstrap: prune non-owner data, apply Yandex + SMTP settings from env.
 
-Run inside backend container after init_db:
-  docker compose -f docker-compose.vps.yml exec backend python scripts/vps_bootstrap.py
+Run after init_db on the VPS:
+  cd /opt/online-store/backend && source venv/bin/activate && python scripts/vps_bootstrap.py
 """
 import os
 import sys
+from pathlib import Path
 
-sys.path.insert(0, "/app")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.database import SessionLocal
 from app import models

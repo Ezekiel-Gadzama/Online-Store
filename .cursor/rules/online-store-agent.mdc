@@ -1,0 +1,22 @@
+---
+description: Online Store — fast agent search scope (read when editing this repo)
+alwaysApply: true
+---
+
+# Online Store agent habits
+
+## Search scope
+
+- Never `Glob` `**/*` from the repo root or list the whole tree.
+- Search in `backend/`, `frontend/src/`, `scripts/`, `docs/` (except `docs/yandex-api-reference/` unless the task is Yandex API integration).
+- Use `head_limit` on Grep; prefer `files_with_matches` before reading bodies.
+- Do not read or grep `backups/`, `media/`, or `docs/yandex-api-reference/` unless the user asked about Yandex Partner API endpoints.
+
+## Yandex API reference
+
+Offline copies live in `docs/yandex-api-reference/` (regenerate with `python download_yandex_docs.py`). Open **one** file that matches the endpoint you need; do not batch-read the folder.
+
+## VPS / deploy
+
+- `DEPLOY_VPS.md`, `docs/BACKUP_AND_MIGRATION.md`, `scripts/migrate_vps_data.py`, `scripts/deploy_vps.py`.
+- Do not paste secrets from `.env` into chat.
