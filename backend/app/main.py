@@ -827,7 +827,9 @@ def _sync_orders_sync(business_id: int = None, store_id: int = None):
     if not business_id:
         print("⚠️  Cannot sync orders: business_id is required")
         return
-    
+
+    from app.marketplace_service import primary_yandex_connection_id
+
     try:
         db = SessionLocal()
         try:

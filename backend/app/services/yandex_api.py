@@ -13,6 +13,51 @@ from app.yandex_campaigns import next_page_token
 YANDEX_MEDIA_URL_MAX_LEN = 512
 
 
+def _normalize_v1_order(order: Dict[str, Any]) -> Dict[str, Any]:
+    """Map the v1 business-orders payload onto the legacy order shape.
+
+    The v1 API returns ``orderId`` (not ``id``) and nests money under
+    ``prices.payment.value`` (not ``total``/``price``). Downstream sync and
+    fulfillment code still reads the legacy keys, so without this mapping every
+    order collapses to ``yandex_order_id="None"`` and zero totals.
+    """
+    if not isinstance(order, dict):
+        return order
+
+    if order.get("id") is None and order.get("orderId") is not None:
+        order["id"] = order["orderId"]
+
+    prices = order.get("prices")
+    payment = prices.get("payment") if isinstance(prices, dict) else None
+    pay_value = payment.get("value") if isinstance(payment, dict) else None
+    if order.get("total") is None and pay_value is not None:
+        order["total"] = float(pay_value)
+
+    items_total = 0.0
+    for item in order.get("items") or []:
+        if not isinstance(item, dict):
+            continue
+        item_prices = item.get("prices")
+        item_payment = item_prices.get("payment") if isinstance(item_prices, dict) else None
+        item_value = item_payment.get("value") if isinstance(item_payment, dict) else None
+        if item.get("price") is None and item_value is not None:
+            item["price"] = float(item_value)
+        if item.get("buyerPrice") is None and item_value is not None:
+            item["buyerPrice"] = float(item_value)
+        if item.get("digitalItem") is None:
+            delivery = order.get("delivery")
+            item["digitalItem"] = isinstance(delivery, dict) and delivery.get("type") == "DIGITAL"
+        unit = item_value if item_value is not None else item.get("price") or 0
+        items_total += float(unit) * (item.get("count") or 1)
+
+    if order.get("itemsTotal") is None:
+        order["itemsTotal"] = items_total
+    if order.get("buyerTotal") is None:
+        order["buyerTotal"] = float(pay_value) if pay_value is not None else items_total
+
+    return order
+
+
 def sanitize_yandex_media_urls(urls: Any, label: str = "media") -> List[str]:
     """Keep only picture/video URLs within Yandex's length limit."""
     if not urls:
@@ -498,7 +543,7 @@ class YandexMarketAPI:
             result = data.get("result") or {}
             batch = result.get("orders", data.get("orders", []))
             if isinstance(batch, list):
-                collected.extend(batch)
+                collected.extend(_normalize_v1_order(order) for order in batch)
             page_token = next_page_token(data)
             if not page_token:
                 break
@@ -794,9 +839,21 @@ class YandexMarketAPI:
         try:
             print(f"🔍 Fetching order {order_id} via POST v1/businesses/.../orders")
             orders = self._fetch_v1_business_orders(body, log_first_page=True)
-            if not orders:
+            order_data = next(
+                (o for o in orders if str(o.get("id")) == str(order_id_int)),
+                None,
+            )
+            if order_data is None:
+                # Some tokens ignore the orderIds filter and return an empty page;
+                # retry with the campaign-only filter and pick the order locally.
+                retry_body = {k: v for k, v in body.items() if k != "orderIds"}
+                orders = self._fetch_v1_business_orders(retry_body)
+                order_data = next(
+                    (o for o in orders if str(o.get("id")) == str(order_id_int)),
+                    None,
+                )
+            if order_data is None:
                 raise Exception(f"Order {order_id} not found in v1 API response")
-            order_data = orders[0]
             print(f"✅ Retrieved order {order_id} with {len(order_data.get('items', []))} items")
             return order_data
         except httpx.HTTPError as e:
