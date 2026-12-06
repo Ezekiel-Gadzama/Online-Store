@@ -4,6 +4,14 @@ from typing import List, Dict, Optional
 from app import models
 from app.services.yandex_api import YandexMarketAPI
 
+# One-time greeting sent to the Yandex order chat before the activation code is
+# delivered. Yandex refuses to open a new chat after an order is delivered, so
+# this must go out while the order is still processable.
+GREETING_BEFORE_ACTIVATION = (
+    "Здравствуйте! Спасибо за ваш заказ — мы приступим к его обработке "
+    "в ближайшее время."
+)
+
 
 def _russian_time_unit(unit_en: str, value: int) -> str:
     """Return Russian plural form for time unit (минут, часов, дней, недель)."""
@@ -28,6 +36,26 @@ class OrderService:
         self.db = db
         self.business_id = business_id
         self.yandex_api = YandexMarketAPI(business_id=business_id, db=db) if business_id else None
+
+    def _send_greeting_before_delivery(self, yandex_order_id: str) -> None:
+        """Open the order chat and send a one-time greeting before delivery.
+
+        Idempotent: skips if the seller already has a message in the chat, so
+        repeated sync cycles or retries won't spam the buyer. Never raises —
+        a chat failure must not block delivering the activation code.
+        """
+        if not self.yandex_api:
+            return
+        try:
+            existing = self.yandex_api.get_order_chat_messages(yandex_order_id) or []
+            if any((m.get("sender") or "").upper() == "PARTNER" for m in existing):
+                print(f"ℹ️  Greeting already sent for order {yandex_order_id}, skipping")
+                return
+            self.yandex_api.send_order_chat_message(yandex_order_id, GREETING_BEFORE_ACTIVATION)
+            print(f"✅ Sent greeting to order chat for {yandex_order_id}")
+        except Exception as e:
+            print(f"⚠️  Could not send greeting to order chat for {yandex_order_id}: {e}")
+
     
     def _check_all_products_have_templates(self, yandex_order_id: str) -> tuple[bool, list]:
         """Check if all digital products in an order have activation templates
@@ -701,6 +729,10 @@ class OrderService:
             }
         
         try:
+            # Greet the buyer before delivery: Yandex blocks creating a new chat
+            # once the order is delivered, so open the chat now.
+            self._send_greeting_before_delivery(yandex_order_id)
+
             # Send all items in one API call
             self.yandex_api.deliver_digital_goods(
                 order_id=yandex_order_id,
@@ -827,6 +859,10 @@ class OrderService:
             activate_till = yandex_activate_till_date(activate_till_days)
             print(f"📅 Activation code expires on: {activate_till} (in {activate_till_days} days, YYYY-MM-DD format)")
             
+            # Greet the buyer before delivery: Yandex blocks creating a new chat
+            # once the order is delivered, so open the chat now.
+            self._send_greeting_before_delivery(order.yandex_order_id)
+
             # Send activation code and instructions to Yandex Market
             # Uses deliverDigitalGoods endpoint via complete_order wrapper
             self.yandex_api.complete_order(
