@@ -14,8 +14,13 @@ ENV/
 # Alembic
 alembic/versions/*.pyc
 
-# Environment variables ( .env is tracked so it exists after git pull on VPS )
+# Environment variables — keep secrets off git (recreate on the VPS)
+.env
+backend/.env
 .env.local
+exports/
+backend/exports/
+backend/exports/.smtp.local.env
 docker-compose.override.yml
 
 # IDE
@@ -45,6 +50,9 @@ Thumbs.db
 # Media files
 media/
 !media/.gitkeep
+
+# Local eneba/catalog scrape tree (not for VPS or git)
+products/
 
 # Database JSON exports (may contain secrets)
 backups/

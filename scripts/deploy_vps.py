@@ -31,6 +31,7 @@ EXCLUDE_DIRS = {
     "build",
     "backups",
     "media",
+    "products",
 }
 
 
@@ -49,7 +50,14 @@ def make_tarball(src: Path) -> Path:
             if parts & EXCLUDE_DIRS:
                 continue
             if path.is_file():
-                tar.add(path, arcname=str(rel).replace("\\", "/"))
+                if path.name in {".env", "lockfile"} or path.name.endswith(".env"):
+                    continue
+                if "chrome_bg_profile" in parts or "catalog_split_backup" in parts:
+                    continue
+                try:
+                    tar.add(path, arcname=str(rel).replace("\\", "/"))
+                except OSError:
+                    continue
     return out
 
 
@@ -141,6 +149,7 @@ def deploy_bundle(
     skip_env: bool = False,
     prepare_only: bool = False,
     fresh_install: bool = False,
+    code_only: bool = False,
 ) -> None:
     root = project_root()
     tarball = make_tarball(root)
@@ -176,6 +185,18 @@ def deploy_bundle(
             print("Wrote remote .env")
 
         sync_database_url(client, remote_dir)
+
+        if code_only:
+            venv = f"{remote_dir}/backend/venv"
+            ssh_run(
+                client,
+                f"sudo -u onlinestore bash -lc "
+                f"'{venv}/bin/pip install -q -r {remote_dir}/backend/requirements.txt' "
+                f"&& systemctl restart online-store-api",
+                timeout=600,
+            )
+            print(f"\nCode-only deploy done. API: http://{host}:8010/api/health")
+            return
 
         ssh_run(client, f"bash {remote_dir}/infra/vps/provision.sh", timeout=1200)
         if prepare_only:
@@ -234,6 +255,11 @@ def main() -> None:
         help="Empty database (first production install only). Default for other hosts: full clone from production.",
     )
     parser.add_argument(
+        "--code-only",
+        action="store_true",
+        help="Upload project, pip install, restart API (skip provision/DB/init_db).",
+    )
+    parser.add_argument(
         "--clone-from",
         default=os.environ.get("VPS_CLONE_FROM", ""),
         help=f"Source host for full data clone (default {PRODUCTION_HOST} when target is not production)",
@@ -272,6 +298,7 @@ def main() -> None:
         remote_dir=args.remote_dir,
         skip_env=args.skip_env,
         fresh_install=args.fresh,
+        code_only=args.code_only,
     )
 
 
