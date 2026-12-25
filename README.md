@@ -28,7 +28,8 @@ docker compose up -d
 # UI: http://localhost:3000   API: http://localhost:8000   Docs: /docs
 ```
 
-See [DOCKER.md](DOCKER.md), [SETUP.md](SETUP.md), [RUN_WINDOWS.md](RUN_WINDOWS.md), [DEPLOY_VPS.md](DEPLOY_VPS.md).
+See [DOCKER.md](DOCKER.md), [SETUP.md](SETUP.md), [RUN_WINDOWS.md](RUN_WINDOWS.md), [DEPLOY_VPS.md](DEPLOY_VPS.md).  
+New laptop: copy `products/` from the old machine — [docs/LAPTOP_CATALOG_HANDOFF.md](docs/LAPTOP_CATALOG_HANDOFF.md).
 
 ## Store-type default catalogs
 
