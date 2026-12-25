@@ -10,7 +10,7 @@ Scripts: `infra/vps/provision.sh`, `database.sh`, `stack.sh`
 
 Production uses **native** stack only. Laptop dev: `docker-compose.dev.yml`.
 
-**Code-only deploy (same production host):** `deploy_vps.py` (keeps DB + media on server).
+**Code-only deploy (same production host):** `deploy_vps.py --skip-env --code-only` (keeps DB + media; does **not** upload local `products/` scrape tree).
 
 **New IP later:** `migrate_vps_data.py` (full DB + media + `.env`) or `deploy_vps.py` to another host (auto-clones from production).
 

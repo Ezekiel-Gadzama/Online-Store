@@ -8,7 +8,7 @@ import { chatApi, ChatMessage, chatMessageSenderLabel } from '../api/chat'
 import { activationTemplatesApi } from '../api/activationTemplates'
 import { clientsApi } from '../api/clients'
 import { mediaApi } from '../api/media'
-import { CheckCircle, Mail, RefreshCw, Search, FileText, MessageCircle, X, Send, AlertCircle, ChevronDown, ChevronRight, UserPlus, Paperclip, CheckCheck, ExternalLink, XCircle } from 'lucide-react'
+import { CheckCircle, Mail, RefreshCw, Search, FileText, MessageCircle, X, Send, AlertCircle, ChevronDown, ChevronRight, UserPlus, Paperclip, CheckCheck, ExternalLink, XCircle, KeyRound } from 'lucide-react'
 import { useTimeZone } from '../contexts/TimeZoneContext'
 import CopyButton from '../components/CopyButton'
 import FeedbackButton from '../components/FeedbackButton'
@@ -35,8 +35,29 @@ export default function Orders() {
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null)
   const [showOrderChat, setShowOrderChat] = useState(false)
   const [showStoreChat, setShowStoreChat] = useState(false)
+  const [activationView, setActivationView] = useState<{
+    isOpen: boolean
+    loading: boolean
+    orderId: number | null
+    codes: string[]
+    slip: string
+    activateTill?: string | null
+    jobStatus?: string | null
+    jobError?: string | null
+    needs3ds: boolean
+    openUrl: string
+  }>({
+    isOpen: false,
+    loading: false,
+    orderId: null,
+    codes: [],
+    slip: '',
+    needs3ds: false,
+    openUrl: '',
+  })
   const [completeConfirm, setCompleteConfirm] = useState<{ isOpen: boolean; orderId: number | null }>({ isOpen: false, orderId: null })
   const [sendActivationConfirm, setSendActivationConfirm] = useState<{ isOpen: boolean; orderId: number | null }>({ isOpen: false, orderId: null })
+  const [forceSendConfirm, setForceSendConfirm] = useState<{ isOpen: boolean; orderId: number | null }>({ isOpen: false, orderId: null })
   const [manualActivationModal, setManualActivationModal] = useState<{ isOpen: boolean; orderId: number | null; orderItems: any[] | null }>({ isOpen: false, orderId: null, orderItems: null })
   const [markFinishedConfirm, setMarkFinishedConfirm] = useState<{ isOpen: boolean; orderId: number | null }>({ isOpen: false, orderId: null })
   const [cancelConfirm, setCancelConfirm] = useState<{ isOpen: boolean; orderId: number | null; yandexOrderId: string | null }>({
@@ -49,7 +70,7 @@ export default function Orders() {
     orderId: null,
     yandexOrderId: null,
   })
-  const [notification, setNotification] = useState<{ isOpen: boolean; type: 'success' | 'error'; message: string }>({ isOpen: false, type: 'success', message: '' })
+  const [notification, setNotification] = useState<{ isOpen: boolean; type: 'success' | 'error' | 'warning'; message: string }>({ isOpen: false, type: 'success', message: '' })
   const [docViewerModal, setDocViewerModal] = useState<{ isOpen: boolean; productId: number | null }>({ isOpen: false, productId: null })
   const [expandedOrders, setExpandedOrders] = useState<Set<string>>(new Set())
   const [refreshSuccess, setRefreshSuccess] = useState(false)
@@ -68,7 +89,7 @@ export default function Orders() {
     })
   }
 
-  const showNotification = (type: 'success' | 'error', message: string) => {
+  const showNotification = (type: 'success' | 'error' | 'warning', message: string) => {
     setNotification({ isOpen: true, type, message })
     // Auto-close after 4 seconds
     setTimeout(() => setNotification(prev => ({ ...prev, isOpen: false })), 4000)
@@ -147,7 +168,11 @@ export default function Orders() {
     },
     staleTime: 60_000, // 1 min: use cached data when navigating back to previous page
     gcTime: 5 * 60 * 1000, // 5 min: keep cached pages so Previous doesn't refetch
-    refetchInterval: 30000, // Refetch every 30 seconds when tab is focused
+    refetchInterval: (query) => {
+      const rows = query.state.data
+      if (rows?.some((o) => o.greeting_retrying)) return 15000
+      return 30000
+    },
   })
 
   // Fetch all activation templates to check random_key
@@ -171,13 +196,33 @@ export default function Orders() {
   const sendActivationMutation = useMutation({
     mutationFn: ({ id, activationKeys }: { id: number; activationKeys?: Record<number, string> }) => 
       ordersApi.complete(id, activationKeys),
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['orders'] })
-      showNotification('success', 'Activation sent successfully! Order completed on Yandex Market.')
-      setManualActivationModal({ isOpen: false, orderId: null, orderItems: null })
+      if (data?.greeting_retrying) {
+        showNotification(
+          'warning',
+          data.message || 'Could not send chat greeting. Retrying every minute — use Force send to skip the greeting.'
+        )
+      } else if (data?.success) {
+        showNotification('success', 'Activation sent successfully! Order completed on Yandex Market.')
+        setManualActivationModal({ isOpen: false, orderId: null, orderItems: null })
+      }
     },
     onError: (error: any) => {
       showNotification('error', error?.response?.data?.detail || 'Failed to send activation')
+    },
+  })
+
+  const forceSendActivationMutation = useMutation({
+    mutationFn: (id: number) => ordersApi.forceComplete(id),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['orders'] })
+      if (data?.success) {
+        showNotification('success', 'Activation sent without chat greeting.')
+      }
+    },
+    onError: (error: any) => {
+      showNotification('error', error?.response?.data?.detail || 'Failed to force send activation')
     },
   })
 
@@ -631,7 +676,20 @@ export default function Orders() {
                   {activeTab === 'digital' && (
                     <>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        {order.activation_code_sent ? (
+                        {order.greeting_retrying ? (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setForceSendConfirm({ isOpen: true, orderId: order.id })
+                            }}
+                            className="inline-flex items-center text-amber-700 hover:text-amber-900 text-left text-xs max-w-[12rem]"
+                            title={order.greeting_last_error || 'Retrying chat greeting every minute'}
+                          >
+                            <RefreshCw className="h-4 w-4 mr-1 flex-shrink-0 animate-spin" />
+                            Retrying greeting — force send
+                          </button>
+                        ) : order.activation_code_sent ? (
                           <span className="inline-flex items-center text-green-600">
                             <CheckCircle className="h-5 w-5 mr-1" />
                             Sent
@@ -680,6 +738,33 @@ export default function Orders() {
                           <RefreshCw className="h-5 w-5" />
                         </button>
                       )}
+                      <button
+                        onClick={async () => {
+                          setActivationView((v) => ({ ...v, isOpen: true, loading: true, orderId: order.id }))
+                          try {
+                            const snap = await ordersApi.fulfillmentSnapshot(order.id)
+                            setActivationView({
+                              isOpen: true,
+                              loading: false,
+                              orderId: order.id,
+                              codes: snap.codes || [],
+                              slip: snap.slip || '',
+                              activateTill: snap.activate_till,
+                              jobStatus: snap.job_status,
+                              jobError: snap.job_error,
+                              needs3ds: snap.needs_3ds,
+                              openUrl: snap.open_url,
+                            })
+                          } catch {
+                            showNotification('error', 'Could not load the activation sent for this order')
+                            setActivationView((v) => ({ ...v, isOpen: false, loading: false }))
+                          }
+                        }}
+                        className="text-amber-700 hover:text-amber-900"
+                        title="View activation sent for this order"
+                      >
+                        <KeyRound className="h-5 w-5" />
+                      </button>
                       {canCancelOrder(order.status) && (
                         <button
                           onClick={() =>
@@ -700,7 +785,8 @@ export default function Orders() {
                       {activeTab === 'digital' &&
                        usesDeliverDigitalApi &&
                        order.status === 'processing' && 
-                       !order.activation_code_sent && (
+                       !order.activation_code_sent &&
+                       !order.greeting_retrying && (
                         <button
                           onClick={() => {
                             if (!allProductsHaveTemplates) {
@@ -916,6 +1002,86 @@ export default function Orders() {
         />
       )}
 
+      {activationView.isOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-white p-6 shadow-xl">
+            <div className="mb-4 flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-semibold text-gray-900">Activation for this order</h2>
+                <p className="text-sm text-gray-500">
+                  {activationView.jobStatus ? `Supply status: ${activationView.jobStatus}` : 'No supply job yet'}
+                  {activationView.activateTill ? ` · valid until ${activationView.activateTill}` : ''}
+                </p>
+              </div>
+              <button type="button" onClick={() => setActivationView((v) => ({ ...v, isOpen: false }))} className="text-gray-500">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            {activationView.loading ? (
+              <p className="text-sm text-gray-500">Loading…</p>
+            ) : (
+              <>
+                {activationView.jobError && (
+                  <p className="mb-3 rounded bg-red-50 p-3 text-sm text-red-800">{activationView.jobError}</p>
+                )}
+                <div className="mb-4 space-y-2">
+                  {(activationView.codes.length ? activationView.codes : ['No code stored yet']).map((code) => (
+                    <div key={code} className="flex items-center justify-between rounded border border-gray-200 px-3 py-2 font-mono text-sm">
+                      <span className="break-all">{code}</span>
+                      {activationView.codes.length > 0 && <CopyButton text={code} />}
+                    </div>
+                  ))}
+                </div>
+                {activationView.slip ? (
+                  <div
+                    className="prose prose-sm max-w-none rounded border border-gray-100 bg-gray-50 p-4"
+                    dangerouslySetInnerHTML={{ __html: activationView.slip }}
+                  />
+                ) : (
+                  <p className="text-sm text-gray-500">Nothing has been delivered to the marketplace for this line yet.</p>
+                )}
+                <div className="mt-4 flex flex-wrap gap-3">
+                  {activationView.openUrl && (
+                    <a href={activationView.openUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm text-blue-700">
+                      Open marketplace order <ExternalLink className="h-4 w-4" />
+                    </a>
+                  )}
+                  {activationView.needs3ds && activationView.orderId && (
+                    <button
+                      type="button"
+                      className="rounded bg-amber-600 px-3 py-1.5 text-sm text-white"
+                      onClick={async () => {
+                        await ordersApi.resumeSupplyAfter3ds(activationView.orderId!)
+                        showNotification('success', 'Supply job resumed after 3-D Secure')
+                        setActivationView((v) => ({ ...v, needs3ds: false, jobStatus: 'buying' }))
+                      }}
+                    >
+                      Resume after 3-D Secure
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      <ConfirmationModal
+        isOpen={forceSendConfirm.isOpen}
+        title="Force send activation"
+        message="Stop retrying the chat greeting and deliver the activation to Yandex Market now, without sending the greeting message?"
+        confirmText="Force send"
+        cancelText="Keep retrying"
+        variant="warning"
+        onConfirm={() => {
+          if (forceSendConfirm.orderId) {
+            forceSendActivationMutation.mutate(forceSendConfirm.orderId)
+          }
+          setForceSendConfirm({ isOpen: false, orderId: null })
+        }}
+        onCancel={() => setForceSendConfirm({ isOpen: false, orderId: null })}
+      />
+
       {/* Send Activation Confirmation Modal */}
       <ConfirmationModal
         isOpen={sendActivationConfirm.isOpen}
@@ -1060,10 +1226,14 @@ export default function Orders() {
           <div className={`flex items-center gap-3 px-5 py-4 rounded-lg shadow-lg border ${
             notification.type === 'success'
               ? 'bg-green-50 border-green-200 text-green-800'
-              : 'bg-red-50 border-red-200 text-red-800'
+              : notification.type === 'warning'
+                ? 'bg-amber-50 border-amber-200 text-amber-900'
+                : 'bg-red-50 border-red-200 text-red-800'
           }`}>
             {notification.type === 'success' ? (
               <CheckCircle className="h-5 w-5 text-green-600 flex-shrink-0" />
+            ) : notification.type === 'warning' ? (
+              <AlertCircle className="h-5 w-5 text-amber-600 flex-shrink-0" />
             ) : (
               <AlertCircle className="h-5 w-5 text-red-600 flex-shrink-0" />
             )}

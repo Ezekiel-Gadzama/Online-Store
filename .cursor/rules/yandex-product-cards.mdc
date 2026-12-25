@@ -1,0 +1,129 @@
+---
+description: Yandex Market product cards — MRKT article numbers, naming, dedupe, categories, images, «Издатель», pricing
+globs:
+  - backend/app/services/yandex_api.py
+  - backend/app/services/yandex_catalog_rules.py
+  - backend/scripts/fix_supply_yandex_listings.py
+  - backend/scripts/clear_supply_yandex_images.py
+  - scripts/**
+alwaysApply: false
+---
+
+# Yandex Market product cards (learned from live KATESKATE work)
+
+Trigger phrases: fix Yandex errors, delete duplicate products, add images, wrong
+image, «Издатель», article number, recategorize products, upload media.
+
+## Article numbers (offerId / shopSku)
+
+- Use the `MRKT-XXXXXXXX` format (`MRKT-` + 8 uppercase/digits), e.g. `MRKT-O48KRP02`.
+- Helper: `backend/app/services/mrkt_offer_id.py` (`allocate_mrkt_offer_id`, `is_mrkt_offer_id`).
+- Yandex never allows an already-set SKU to be reused for another product; allocate a new one.
+- Dedupe → keep the MRKT-* canonical offer, delete supply-slug/test leftovers.
+
+## Good naming
+
+- Scheme: product type + brand/manufacturer + model + key features (e.g. "Steam Wallet Gift Card £5 — Europe").
+- Never ship: `Supply test …`, `MRKT O48KRP02` (SKU as name), "Just a moment", "Access denied".
+- Name ≤ 256 chars; no all-caps; description ≤ 6000 chars and **no URLs**.
+- Build the name from product metadata (catalog/product.json, supplier listing), not from the SKU.
+
+## Deduplicate (names may differ!)
+
+Compare more than the name: description, source URL, catalog entry, cover image,
+remap index (`scripts/product_scraper/state/data/supply_checkout_mrkt_remap.json`).
+Do not delete a product just because names match if the content differs.
+Delete: `POST /v2/businesses/{businessId}/offer-mappings/delete {"offerIds": [...]}` (≤200 per call).
+Always snapshot all offers/cards first (`offer-mappings` + `offer-cards`) and dry-run.
+
+## Category — do NOT put everything in «Видеоигры в электронном формате»
+
+Fetch the tree: `POST /v2/categories/tree`. Leaf ids used in this store:
+
+| Category | id | Use for |
+|---|---|---|
+| Видеоигры в электронном формате | `70301474` | games / game keys / in-game game content |
+| Программы в электронном формате | `70167260` | software / licenses (CapCut Pro, Parallels, Office 365) |
+| Цифровые и подарочные сертификаты | `989939` | gift cards / certificates (Steam, IKEA, Netflix cards) |
+| Карты оплаты для магазинов приложений | `76748492` | app-store top-up cards (Google Play, iTunes) |
+| Онлайн-подписки | `76750224` | online subscriptions (Spotify, Apple Arcade, Discord Nitro) |
+| Карты оплаты для игровых приставок | `76746760` | console top-up cards (Xbox Game Pass etc.) |
+| Игровая валюта | `76745028` | in-game currency (Roblox/Roblox tokens, Minecoins) |
+| Приставки игровые | `91122` | console hardware (not game codes) |
+
+- `infer_digital_category()` in `backend/app/services/yandex_catalog_rules.py` picks one from the name/source.
+- CapCut Pro is software (70167260), not a video game. Gift cards and subscriptions are not video games.
+- Category change: send `marketCategoryId` + the **new category's** `parameterValues`
+  (read them with `POST /v2/category/{categoryId}/parameters?businessId=…`).
+  Old category-specific characteristics are dropped automatically.
+  The change is **async** — poll `offer-mappings` until `mapping.marketCategoryId` changes (~1-2 min).
+
+## «Издатель» / brand / developer fields
+
+- `45130897` = **«Разработчик»** (developer), NOT publisher. (Older code wrongly used it as publisher.)
+- `45130831` = **«Издатель в России»** — the required «Издатель» characteristic for new
+  video-game cards (category 70301474).
+- `45130731` = **«Игровая серия»** (franchise), not the brand.
+- Brand/manufacturer = offer-level `vendor` (`«Бренд»`). For video games set **vendor** and
+  `45130831`; also set `45130897` to the real developer, and `45130731` to the right series.
+- New card errors «Заполните поле «Издатель»» / «Бренд» are fixed this way (plus an image ≥200×200).
+- Other categories (gift cards, software, subscriptions…) have no «Издатель» requirement.
+
+## Images / media
+
+- Yandex Partner API accepts **picture URLs only** — there is no binary upload endpoint.
+  Do not talk about "uploading the bytes to Yandex"; host the file at a stable public URL,
+  or reuse the `marketUrl` Yandex copied it to (`avatars.mds.yandex.net/...`).
+- URL limit: ≤ 512 chars (`YANDEX_MEDIA_URL_MAX_LEN`). Permanent links only.
+- **Minimum 200×200 px on each side.** Yandex error:
+  "Failed to load 1 picture. We accept photos with an aspect ratio of 200x200 pixels".
+  Wordmark logos are often too short (960×154, 960×190, 960×197) → use a larger
+  thumbnail (e.g. 1920px wide) or a square icon.
+- Download + verify before pushing: HTTP 200, image content-type, and dimensions
+  (`image_meets_min_size()` / `image_dimensions()` in `yandex_catalog_rules.py`).
+- Prefer reliable hosts that Yandex can fetch:
+  `shared.akamai.steamstatic.com/store_item_assets/steam/apps/{appid}/header.jpg` (460×215),
+  `static.driffle.com`, `gmedia.playstation.com`, `cdn.startselect.com`,
+  `avatars.mds.yandex.net`. Wikimedia works but rate-limits with HTTP 429 — use
+  `upload.wikimedia.org/.../1920px-…png` sparingly.
+- Source media from the product's own listing (`product.json`: `source_url`,
+  `purchase_links`, `images`), not blind search.
+- Replace a wrong image by pushing a new `pictures: [newUrl]` list. Re-pushing the
+  same image content/URL does not change the stored URL.
+- After update, `mediaFiles.pictures[].uploadState` must become `UPLOADED`; a failed
+  fetch shows a warning «Не удаётся скачать изображение товара».
+- Images for whole set: apply offer-mappings/update in batches (≤100 offers/request).
+
+## Hide / unhide (storefront visibility)
+
+- Hide: `POST /v2/campaigns/{campaignId}/hidden-offers` with
+  `{"hiddenOffers": [{"offerId": "…"}]}` (≤500 per call). Campaign status becomes
+  `DISABLED_BY_PARTNER` — the same state as products the owner hid manually.
+- Unhide: `POST /v2/campaigns/{campaignId}/hidden-offers/delete` with the same body.
+- List hidden: `GET /v2/campaigns/{campaignId}/hidden-offers` (paginate `page_token`).
+- That is how "hide products in the store" is done — do not delete them or change prices.
+  Hiding does not remove the offer from the catalog (offer-mappings still lists it).
+
+## Pricing
+
+- Convert the source-store price to RUB (fx in `scripts/product_scraper/state/data/fx_rates.json`;
+  `crossref.to_rub`), then add **50%** and use that as our selling price.
+- Helper: `selling_price_rub(source_amount, rate_to_rub)` (`SELLING_PRICE_MARKUP = 1.5`).
+- Push price via `POST /v2/businesses/{businessId}/offer-prices/updates` or `basicPrice`.
+
+## API flow (business 217104046 / campaign 149339404 — read from settings, never hardcode secrets)
+
+- Offers: `POST /v2/businesses/{businessId}/offer-mappings` (paginate `page_token`).
+- Cards/errors: `POST /v2/businesses/{businessId}/offer-cards {"offerIds": [...]}`.
+  `errors`/`warnings`/`cardStatus`/`mediaFiles.uploadState` can lag behind updates —
+  poll for a few minutes; `NO_CARD_PROCESSING` = rechecking.
+- Category params: `POST /v2/category/{categoryId}/parameters?businessId={businessId}`.
+- Most other updates are async (category ~1-2 min, card checks may take longer).
+- Snapshot before destructive work; dry-run; log results.
+
+## Code references
+
+- Shared rules/constants: `backend/app/services/yandex_catalog_rules.py`
+- API client: `backend/app/services/yandex_api.py`
+- Supply-card fixer: `backend/scripts/fix_supply_yandex_listings.py`
+- Image clearer: `backend/scripts/clear_supply_yandex_images.py`

@@ -97,7 +97,6 @@ FRONTEND_URL=$FRONTEND_URL
 PUBLIC_URL=$PUBLIC_URL
 "
 echo "$ENV_CONTENT" > .env
-cp .env backend/.env 2>/dev/null || true
 echo "    .env created."
 
 # --- 5. Run database migrations / init ---
@@ -120,9 +119,6 @@ echo ""
 echo "=== Starting application ==="
 source venv/bin/activate
 export $(grep -v '^#' .env | xargs)
-
-# Ensure backend/.env exists so uvicorn (run from backend/) loads it
-cp "$PROJECT_ROOT/.env" "$PROJECT_ROOT/backend/.env" 2>/dev/null || true
 
 # Start backend in background
 cd "$PROJECT_ROOT/backend"

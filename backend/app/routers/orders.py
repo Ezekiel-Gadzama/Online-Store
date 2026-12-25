@@ -71,14 +71,18 @@ def get_orders(
     if start_date:
         try:
             start_dt = datetime.fromisoformat(start_date.replace('Z', '+00:00'))
-            query = query.filter(models.Order.created_at >= start_dt)
+            query = query.filter(
+                func.coalesce(models.Order.order_created_at, models.Order.created_at) >= start_dt
+            )
         except:
             pass
     
     if end_date:
         try:
             end_dt = datetime.fromisoformat(end_date.replace('Z', '+00:00'))
-            query = query.filter(models.Order.created_at <= end_dt)
+            query = query.filter(
+                func.coalesce(models.Order.order_created_at, models.Order.created_at) <= end_dt
+            )
         except:
             pass
     
@@ -87,7 +91,9 @@ def get_orders(
     group_query = apply_order_marketplace_filter(
         db.query(
             models.Order.yandex_order_id.label("yandex_order_id"),
-            func.max(models.Order.created_at).label("max_created_at"),
+            func.max(
+                func.coalesce(models.Order.order_created_at, models.Order.created_at)
+            ).label("max_created_at"),
         ).filter(
             models.Order.business_id == business_id,
             models.Order.store_id == store.id,
@@ -191,7 +197,9 @@ def get_orders(
     orders = (
         query
         .filter(models.Order.yandex_order_id.in_(yandex_ids_page))
-        .order_by(models.Order.created_at.desc())
+        .order_by(
+            func.coalesce(models.Order.order_created_at, models.Order.created_at).desc()
+        )
         .all()
     )
     
@@ -283,6 +291,16 @@ def get_orders(
             orders_by_yandex_id[yandex_id] = []
         orders_by_yandex_id[yandex_id].append(order)
     
+    greeting_delivery_rows = (
+        db.query(models.OrderActivationDelivery)
+        .filter(
+            models.OrderActivationDelivery.business_id == business_id,
+            models.OrderActivationDelivery.yandex_order_id.in_(yandex_ids_page),
+        )
+        .all()
+    )
+    greeting_delivery_by_yandex = {r.yandex_order_id: r for r in greeting_delivery_rows}
+
     # Build result: one entry per yandex_order_id with all items (preserve page sort)
     result = []
 
@@ -501,6 +519,7 @@ def get_orders(
         assignment = assign_map.get(yandex_id)
         assigned_to_user_id = assignment.assigned_to_user_id if assignment else None
         assigned_to_name = user_labels.get(assigned_to_user_id) if assigned_to_user_id else None
+        greeting_row = greeting_delivery_by_yandex.get(yandex_id)
         order_dict = {
             **base_order.__dict__,
             "product_name": order_items[0]["product_name"] if order_items else None,  # First product for display
@@ -517,6 +536,9 @@ def get_orders(
             "marketplace": base_order.marketplace or "yandex",
             "assigned_to_user_id": assigned_to_user_id,
             "assigned_to_name": assigned_to_name,
+            "greeting_retrying": bool(greeting_row and greeting_row.greeting_retrying),
+            "greeting_last_error": greeting_row.greeting_last_error if greeting_row else None,
+            "next_greeting_retry_at": greeting_row.next_greeting_retry_at if greeting_row else None,
         }
         
         # Convert to Order schema to ensure proper serialization
@@ -843,9 +865,65 @@ def complete_order(
     order_service = OrderService(db, business_id=business_id)
     result = order_service.complete_order_with_all_items(all_orders, manual_activation_keys=activation_keys)
     
-    if not result["success"]:
+    if not result["success"] and not result.get("greeting_retrying"):
         raise HTTPException(status_code=400, detail=result["message"])
     
+    return result
+
+
+@router.post("/{order_id}/complete/force", response_model=dict)
+def force_complete_order(
+    order_id: int,
+    body: Optional[Dict[str, Dict[int, str]]] = Body(None),
+    current_user: models.User = Depends(get_current_active_user),
+    db: Session = Depends(get_db),
+):
+    """Deliver activation without order-chat greeting; cancels greeting retries."""
+    business_id = get_business_id(current_user)
+    order = db.query(models.Order).filter(
+        models.Order.id == order_id,
+        models.Order.business_id == business_id,
+    ).first()
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+
+    activation_keys = None
+    if body and "activation_keys" in body:
+        activation_keys = body["activation_keys"]
+
+    yandex_order_id = order.yandex_order_id
+    delivery_row = (
+        db.query(models.OrderActivationDelivery)
+        .filter(
+            models.OrderActivationDelivery.business_id == business_id,
+            models.OrderActivationDelivery.yandex_order_id == yandex_order_id,
+        )
+        .first()
+    )
+    if delivery_row:
+        delivery_row.skip_greeting = True
+        delivery_row.greeting_retrying = False
+        delivery_row.next_greeting_retry_at = None
+        if activation_keys is None and delivery_row.manual_activation_keys:
+            activation_keys = delivery_row.manual_activation_keys
+        db.commit()
+
+    all_orders = db.query(models.Order).filter(
+        models.Order.yandex_order_id == yandex_order_id,
+        models.Order.business_id == business_id,
+    ).all()
+
+    if activation_keys and isinstance(activation_keys, dict):
+        activation_keys = {int(k): v for k, v in activation_keys.items() if v}
+
+    order_service = OrderService(db, business_id=business_id)
+    result = order_service.complete_order_with_all_items(
+        all_orders,
+        manual_activation_keys=activation_keys,
+        skip_greeting=True,
+    )
+    if not result["success"]:
+        raise HTTPException(status_code=400, detail=result["message"])
     return result
 
 
@@ -923,6 +1001,72 @@ def mark_order_delivered_on_market(
     if not result.get("success"):
         raise HTTPException(status_code=400, detail=result.get("message", "Failed"))
     return result
+
+
+@router.get("/{order_id}/fulfillment-snapshot")
+def fulfillment_snapshot(
+    order_id: int,
+    current_user: models.User = Depends(get_current_active_user),
+    db: Session = Depends(get_db),
+):
+    """Codes and slip actually sent for this order line, plus supply job status."""
+    business_id = get_business_id(current_user)
+    order = db.query(models.Order).filter(
+        models.Order.id == order_id,
+        models.Order.business_id == business_id,
+    ).first()
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    job = (
+        db.query(models.SupplyFulfillmentJob)
+        .filter(models.SupplyFulfillmentJob.order_id == order.id)
+        .order_by(models.SupplyFulfillmentJob.id.desc())
+        .first()
+    )
+    snap = order.marketplace_delivery_snapshot or {}
+    return {
+        "order_id": order.id,
+        "marketplace": order.marketplace or "yandex",
+        "marketplace_order_id": order.yandex_order_id,
+        "codes": snap.get("codes") or [],
+        "slip": snap.get("slip") or "",
+        "activate_till": snap.get("activate_till"),
+        "yandex_item_id": snap.get("yandex_item_id"),
+        "job_status": job.status if job else None,
+        "job_error": job.error_detail if job else None,
+        "needs_3ds": bool(job and job.status == "awaiting_3ds"),
+        "open_url": f"https://partner.market.yandex.ru/orders/{order.yandex_order_id}",
+    }
+
+
+@router.post("/{order_id}/supply/resume-after-3ds")
+def resume_supply_after_3ds(
+    order_id: int,
+    current_user: models.User = Depends(get_current_active_user),
+    db: Session = Depends(get_db),
+):
+    business_id = get_business_id(current_user)
+    order = db.query(models.Order).filter(
+        models.Order.id == order_id,
+        models.Order.business_id == business_id,
+    ).first()
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    job = (
+        db.query(models.SupplyFulfillmentJob)
+        .filter(
+            models.SupplyFulfillmentJob.order_id == order.id,
+            models.SupplyFulfillmentJob.status == "awaiting_3ds",
+        )
+        .order_by(models.SupplyFulfillmentJob.id.desc())
+        .first()
+    )
+    if not job:
+        raise HTTPException(status_code=400, detail="No supply job is waiting for 3-D Secure")
+    from app.supply.orchestrator import resume_after_3ds
+
+    resume_after_3ds(db, job)
+    return {"success": True, "job_id": job.id, "status": job.status}
 
 
 @router.post("/{order_id}/cancel", response_model=dict)

@@ -44,6 +44,16 @@ export interface Order {
   assigned_to_user_id?: number | null
   assigned_to_name?: string | null
   has_chat?: boolean | null
+  greeting_retrying?: boolean
+  greeting_last_error?: string | null
+  next_greeting_retry_at?: string | null
+}
+
+export interface CompleteOrderResult {
+  success: boolean
+  message?: string
+  greeting_retrying?: boolean
+  auto_completed?: boolean
 }
 
 export const ordersApi = {
@@ -85,7 +95,18 @@ export const ordersApi = {
   },
   
   complete: async (id: number, activationKeys?: Record<number, string>) => {
-    const response = await apiClient.post(`/orders/${id}/complete`, activationKeys ? { activation_keys: activationKeys } : undefined)
+    const response = await apiClient.post<CompleteOrderResult>(
+      `/orders/${id}/complete`,
+      activationKeys ? { activation_keys: activationKeys } : undefined
+    )
+    return response.data
+  },
+
+  forceComplete: async (id: number, activationKeys?: Record<number, string>) => {
+    const response = await apiClient.post<CompleteOrderResult>(
+      `/orders/${id}/complete/force`,
+      activationKeys ? { activation_keys: activationKeys } : undefined
+    )
     return response.data
   },
   
@@ -109,6 +130,27 @@ export const ordersApi = {
       '/orders/assignees',
       { params: { marketplace } },
     )
+    return response.data
+  },
+
+  fulfillmentSnapshot: async (id: number) => {
+    const response = await apiClient.get<{
+      order_id: number
+      marketplace: string
+      marketplace_order_id: string
+      codes: string[]
+      slip: string
+      activate_till?: string | null
+      job_status?: string | null
+      job_error?: string | null
+      needs_3ds: boolean
+      open_url: string
+    }>(`/orders/${id}/fulfillment-snapshot`)
+    return response.data
+  },
+
+  resumeSupplyAfter3ds: async (id: number) => {
+    const response = await apiClient.post(`/orders/${id}/supply/resume-after-3ds`)
     return response.data
   },
 

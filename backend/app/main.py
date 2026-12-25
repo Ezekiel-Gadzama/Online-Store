@@ -751,6 +751,18 @@ def _auto_send_activations_for_existing_orders(db):
                 business_id = order_group[0].business_id
                 order_service = OrderService(db, business_id=business_id)
                 
+                supply_names = []
+                for order in order_group:
+                    product = db.query(models.Product).filter(models.Product.id == order.product_id).first()
+                    if product and (getattr(product, "fulfillment_mode", None) or "") == "supply_auto":
+                        supply_names.append(product.name)
+                if supply_names:
+                    print(
+                        f"[Auto-Send Activations] Order {yandex_order_id}: Skipping supply purchase "
+                        f"(key comes from the supplier email): {', '.join(supply_names)}"
+                    )
+                    continue
+
                 # Check if all products have activation templates
                 all_have_templates, missing_templates = order_service._check_all_products_have_templates(yandex_order_id)
                 
@@ -798,6 +810,8 @@ def _auto_send_activations_for_existing_orders(db):
                 if result.get("success"):
                     activations_sent += 1
                     print(f"[Auto-Send Activations] ✅ Successfully sent activations for order {yandex_order_id}")
+                elif result.get("greeting_retrying"):
+                    print(f"[Auto-Send Activations] ⏳ Greeting retry scheduled for order {yandex_order_id}")
                 else:
                     print(f"[Auto-Send Activations] ⚠️  Failed to send activations for order {yandex_order_id}: {result.get('message', 'Unknown error')}")
                     
@@ -989,12 +1003,14 @@ def _sync_orders_sync(business_id: int = None, store_id: int = None):
                                 if not offer_id:
                                     continue
                                 
-                                # Try to find product
+                                # shopSku is often missing. Comparing a column to None becomes IS NULL
+                                # and matches a different product than this offer.
+                                shop_sku = item.get("shopSku") or offer_id
                                 product = db.query(models.Product).filter(
                                     (models.Product.yandex_market_id == offer_id) |
-                                    (models.Product.yandex_market_id == item.get("shopSku")) |
+                                    (models.Product.yandex_market_id == shop_sku) |
                                     (models.Product.yandex_market_sku == offer_id) |
-                                    (models.Product.yandex_market_sku == item.get("shopSku"))
+                                    (models.Product.yandex_market_sku == shop_sku)
                                 ).first()
                                 
                                 # Only create order record if product exists and doesn't have one yet
@@ -1200,6 +1216,19 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         print(f"⚠️  Market store bootstrap: {e}")
     
+    try:
+        from app.vps_env import apply_env_yandex_for_all_admins
+
+        db_yandex = SessionLocal()
+        try:
+            n = apply_env_yandex_for_all_admins(db_yandex)
+            if n:
+                print(f"✅ Yandex API credentials synced from env for {n} admin(s)")
+        finally:
+            db_yandex.close()
+    except Exception as e:
+        print(f"⚠️  Yandex env sync: {e}")
+
     try:
         from app.initial_data import (
             create_default_documentation,

@@ -7,7 +7,7 @@ DIGITAL_MARKETING_NAME = "Стандартное digital-письмо для р�
 DIGITAL_MARKETING_SUBJECT = "Срок подписки истёк"
 DIGITAL_MARKETING_BODY = "<p>Дополнительная информация для рассылки клиентам.</p>"
 
-DIGITAL_ACTIVATION_NAME = "Стандартный шаблон активации (digital)"
+DIGITAL_ACTIVATION_NAME = "Netflix payment subscription template"
 
 DIGITAL_TEMPLATE_BODY = (
     "1. Отправьте ваш зарегистрированный email в чат заказа на Маркете. "
@@ -190,12 +190,18 @@ def seed_store_type_defaults(db: Session, business_id: int, store_id: int, store
             .filter(
                 models.EmailTemplate.business_id == business_id,
                 models.EmailTemplate.store_id == store_id,
-                models.EmailTemplate.name == "Default Digital Product Template",
+                models.EmailTemplate.name.in_(
+                    (
+                        "Default Digital Product Template",
+                        "Стандартный шаблон активации (digital)",
+                    )
+                ),
             )
             .first()
         )
         if legacy:
             legacy.name = DIGITAL_ACTIVATION_NAME
+            legacy.random_key = True
         else:
             db.add(
                 models.EmailTemplate(

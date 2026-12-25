@@ -105,6 +105,10 @@ class Product(Base):
     
     # Activation Keys Tracking
     generated_keys = Column(JSONB, default=list)  # List of {key, timestamp, order_id} objects
+
+    # Supply auto-buy: inventory = stocked keys; supply_auto = purchase from catalog links
+    fulfillment_mode = Column(String(32), nullable=False, default="inventory", server_default="inventory")
+    supply_offers = Column(JSONB, default=list, server_default="[]")
     
     # Full Yandex Market data (complete JSON from API)
     yandex_full_data = Column(JSONB, nullable=True)  # Complete product data from Yandex Market API
@@ -283,6 +287,8 @@ class Order(Base):
     
     # Full Yandex order data (includes items with IDs needed for digital goods delivery)
     yandex_order_data = Column(JSONB, nullable=True)
+    # Exact codes/slip/activate_till sent to the marketplace (staff UI; no supplier names in slip)
+    marketplace_delivery_snapshot = Column(JSONB, nullable=True)
     
     # Fulfillment
     activation_code_sent = Column(Boolean, default=False)
@@ -319,6 +325,80 @@ class Order(Base):
         except Exception:
             pass
         return 0.0
+
+
+class FulfillmentTemplate(Base):
+    """Buyer slip + staff runbook for a product family (Steam, Xbox, gift card, …)."""
+
+    __tablename__ = "fulfillment_templates"
+
+    id = Column(Integer, primary_key=True, index=True)
+    business_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    family = Column(String(64), nullable=False, index=True)
+    name = Column(String, nullable=False)
+    buyer_slip_html = Column(Text, nullable=False)
+    staff_markdown = Column(Text, nullable=False)
+    activate_till_days = Column(Integer, default=30, nullable=False)
+    version = Column(Integer, default=1, nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+
+class ProductFulfillmentProfile(Base):
+    __tablename__ = "product_fulfillment_profiles"
+    __table_args__ = (
+        UniqueConstraint("product_id", name="uq_product_fulfillment_profile"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    product_id = Column(Integer, ForeignKey("products.id"), nullable=False, index=True)
+    template_id = Column(Integer, ForeignKey("fulfillment_templates.id"), nullable=False)
+    shop_parser_overrides = Column(JSONB, default=dict, server_default="{}")
+    activate_till_days = Column(Integer, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class SupplyFulfillmentJob(Base):
+    """One marketplace order line purchased from a supplier and delivered back."""
+
+    __tablename__ = "supply_fulfillment_jobs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    business_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    order_id = Column(Integer, ForeignKey("orders.id"), nullable=False, index=True)
+    marketplace = Column(String(32), nullable=False, default="yandex")
+    marketplace_order_id = Column(String, nullable=False, index=True)
+    status = Column(String(32), nullable=False, default="queued", index=True)
+    chosen_offer = Column(JSONB, nullable=True)
+    supplier_order_ref = Column(String, nullable=True)
+    error_code = Column(String, nullable=True)
+    error_detail = Column(Text, nullable=True)
+    attempt_log = Column(JSONB, default=list, server_default="[]")
+    parsed_payload = Column(JSONB, nullable=True)
+    email_deadline_at = Column(DateTime(timezone=True), nullable=True)
+    alert_sent = Column(Boolean, default=False, nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+
+class OrderActivationDelivery(Base):
+    """Queued activation delivery when order-chat greeting must succeed before deliverDigitalGoods."""
+
+    __tablename__ = "order_activation_deliveries"
+    __table_args__ = (
+        UniqueConstraint("business_id", "yandex_order_id", name="uq_activation_delivery_order"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    business_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    yandex_order_id = Column(String, nullable=False, index=True)
+    manual_activation_keys = Column(JSONB, nullable=True)
+    skip_greeting = Column(Boolean, default=False, nullable=False)
+    greeting_retrying = Column(Boolean, default=False, nullable=False)
+    greeting_last_error = Column(Text, nullable=True)
+    next_greeting_retry_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
 
 # Association table for client-product many-to-many relationship with purchase tracking

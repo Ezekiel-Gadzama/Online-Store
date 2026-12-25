@@ -8,9 +8,63 @@ from app.config import settings
 from app import models
 from app.database import SessionLocal
 from app.yandex_campaigns import next_page_token
+from app.services.yandex_catalog_rules import (
+    DEVELOPER_PARAM_ID,
+    PUBLISHER_RU_PARAM_ID,
+    SERIES_PARAM_ID,
+)
 
 # Partner API: from 8 Dec 2026, offer-mappings/update returns 400 if any picture/video URL > 512 chars.
 YANDEX_MEDIA_URL_MAX_LEN = 512
+# Yandex also rejects pictures smaller than 200x200 px on either side.
+YANDEX_IMAGE_MIN_SIZE = 200
+
+# Category parameter "Тип цифровой доставки".
+# 74564484 "код активации" is the storefront line about the order chat.
+# 74564487 "почта" is digital delivery by email. 83179480 is store chat.
+_DIGITAL_DELIVERY_PARAM_ID = 74564481
+_DIGITAL_DELIVERY_EMAIL_VALUE_ID = 74564487
+_DIGITAL_DELIVERY_NOT_EMAIL = {74564484, 83179480}
+
+
+def _with_email_digital_delivery(parameter_values: Optional[List]) -> List[Dict]:
+    """Digital keys are delivered by email unless a non-chat type (e.g. Steam gift) is set."""
+    values: List[Dict] = []
+    found = False
+    for item in parameter_values or []:
+        if not isinstance(item, dict):
+            continue
+        item = dict(item)
+        if item.get("parameterId") == _DIGITAL_DELIVERY_PARAM_ID:
+            found = True
+            value_id = item.get("valueId")
+            if value_id in _DIGITAL_DELIVERY_NOT_EMAIL or (value_id is None and not item.get("value")):
+                item["valueId"] = _DIGITAL_DELIVERY_EMAIL_VALUE_ID
+                item.pop("value", None)
+        values.append(item)
+    if not found:
+        values.append(
+            {
+                "parameterId": _DIGITAL_DELIVERY_PARAM_ID,
+                "valueId": _DIGITAL_DELIVERY_EMAIL_VALUE_ID,
+            }
+        )
+    return values
+
+
+def _email_delivery_content(offer_id: str, category_id) -> Dict:
+    """Category characteristic update. offer-mappings/update does not change this field."""
+    return {
+        "offerId": offer_id,
+        "categoryId": int(category_id),
+        "parameterValues": [
+            {
+                "parameterId": _DIGITAL_DELIVERY_PARAM_ID,
+                "value": "почта",
+                "valueId": _DIGITAL_DELIVERY_EMAIL_VALUE_ID,
+            }
+        ],
+    }
 
 
 def _normalize_v1_order(order: Dict[str, Any]) -> Dict[str, Any]:
@@ -204,13 +258,18 @@ class YandexMarketAPI:
         - Business API: POST /v2/businesses/{businessId}/offer-mappings/update
         - Campaign API: POST /v2/campaigns/{campaignId}/offers/update
         """
-        # Use correct API endpoint based on token type
-        if self.is_acma_token:
-            # Campaign API
-            url = f"{self.base_url}/v2/campaigns/{self.campaign_id}/offers/update"
-        else:
-            # Business API uses offer-mappings/update
+        # Business offer-mappings/update is the create path. Campaign offers/update
+        # does not create the card. ACMA tokens still call the business method
+        # when business_id is set.
+        if self.business_id:
             url = f"{self.base_url}/v2/businesses/{self.business_id}/offer-mappings/update"
+            use_business_mappings = True
+        elif self.is_acma_token:
+            url = f"{self.base_url}/v2/campaigns/{self.campaign_id}/offers/update"
+            use_business_mappings = False
+        else:
+            url = f"{self.base_url}/v2/businesses/{self.business_id}/offer-mappings/update"
+            use_business_mappings = True
         
         # Get data from yandex_full_data if available, otherwise use product fields
         yandex_data = product.yandex_full_data or {}
@@ -235,6 +294,7 @@ class YandexMarketAPI:
         shop_sku = product.yandex_market_sku or yandex_data.get("offerId") or f"SKU-{product.id}"
         
         offer = {
+            "offerId": shop_sku,
             "shopSku": shop_sku,
             "name": product.name,
             "description": product.description or "",
@@ -277,22 +337,33 @@ class YandexMarketAPI:
             if old_price and old_price > product.selling_price:
                 offer["oldPrice"] = {"value": old_price, "currencyId": "RUR"}
         
-        # For digital products, use DBS model
-        if product.product_type == models.ProductType.DIGITAL:
-            offer["type"] = "DIGITAL"
+        # offer.type DIGITAL is rejected. Digital cards use downloadable
+        # plus marketCategoryId. Email is parameter 74564481 / value 74564487.
+        is_digital = product.product_type == models.ProductType.DIGITAL
+        if is_digital:
+            offer["downloadable"] = True
             offer["model"] = yandex_data.get("model") or product.yandex_model or "DBS"
+            offer["parameterValues"] = _with_email_digital_delivery(offer.get("parameterValues"))
         else:
             offer["type"] = "PHYSICAL"
             if yandex_data.get("model") or product.yandex_model:
                 offer["model"] = yandex_data.get("model") or product.yandex_model
         
         # Category information
+        market_category_id = None
         if yandex_data.get("mapping", {}).get("marketCategoryId"):
-            offer["categoryId"] = yandex_data["mapping"]["marketCategoryId"]
+            market_category_id = yandex_data["mapping"]["marketCategoryId"]
+        elif yandex_data.get("marketCategoryId"):
+            market_category_id = yandex_data["marketCategoryId"]
         elif yandex_data.get("categoryId"):
-            offer["categoryId"] = yandex_data["categoryId"]
+            market_category_id = yandex_data["categoryId"]
         elif product.yandex_category_id:
-            offer["categoryId"] = product.yandex_category_id
+            market_category_id = product.yandex_category_id
+        if market_category_id:
+            if is_digital:
+                offer["marketCategoryId"] = market_category_id
+            else:
+                offer["categoryId"] = market_category_id
         
         images = sanitize_yandex_media_urls(images, "picture")
         videos = sanitize_yandex_media_urls(videos, "video")
@@ -302,16 +373,10 @@ class YandexMarketAPI:
             offer["videos"] = videos
         
         # Build payload according to API
-        if self.is_acma_token:
-            # Campaign API expects {"offers": [offer]}
-            payload = {"offers": [offer]}
+        if use_business_mappings:
+            payload = {"offerMappings": [{"offer": offer}]}
         else:
-            # Business API expects {"offerMappingEntries": [{"offer": {...}}]}
-            payload = {
-                "offerMappingEntries": [{
-                    "offer": offer
-                }]
-            }
+            payload = {"offers": [offer]}
         
         try:
             with httpx.Client() as client:
@@ -323,6 +388,16 @@ class YandexMarketAPI:
                 )
                 response.raise_for_status()
                 result = response.json()
+                if is_digital and market_category_id and use_business_mappings:
+                    card_params = _with_email_digital_delivery(offer.get("parameterValues"))
+                    card_entry = {
+                        "offerId": shop_sku,
+                        "categoryId": int(market_category_id),
+                        "parameterValues": card_params,
+                    }
+                    if not card_params:
+                        card_entry = _email_delivery_content(shop_sku, market_category_id)
+                    self._update_offer_card_content([card_entry])
                 
                 # Return the created offer data
                 if self.is_acma_token:
@@ -346,12 +421,14 @@ class YandexMarketAPI:
         if not product.yandex_market_id:
             raise ValueError("Product not synced with Yandex Market")
         
-        if self.is_acma_token:
-            # Campaign API: Use POST /v2/campaigns/*/offers/update or POST /v2/campaigns/*/offer-mapping-entries/updates
-            # Based on endpoint list: POST /v2/campaigns/*/offers/update exists
+        use_business_mappings = bool(self.business_id)
+        if use_business_mappings:
+            url = f"{self.base_url}/v2/businesses/{self.business_id}/offer-mappings/update"
+        elif self.is_acma_token:
             url = f"{self.base_url}/v2/campaigns/{self.campaign_id}/offers/update"
         else:
             url = f"{self.base_url}/v2/businesses/{self.business_id}/offer-mappings/update"
+            use_business_mappings = True
         
         # Get base data from yandex_full_data, merge with field_updates
         base_data = product.yandex_full_data or {}
@@ -361,6 +438,11 @@ class YandexMarketAPI:
         # Build offer payload from yandex_full_data
         # Use the structure that Yandex expects
         shop_sku = product.yandex_market_sku or base_data.get("offerId") or product.yandex_market_id
+        offer_id = (
+            base_data.get("offerId")
+            or product.yandex_market_id
+            or shop_sku
+        )
         
         # Get price - handle both object and number formats
         price_value = product.selling_price
@@ -376,6 +458,7 @@ class YandexMarketAPI:
             currency_id = base_data["price"]["currencyId"]
         
         offer = {
+            "offerId": offer_id,
             "shopSku": shop_sku,
             "name": base_data.get("name") or product.name,
             "description": base_data.get("description") or product.description or "",
@@ -471,18 +554,25 @@ class YandexMarketAPI:
         if params:
             offer["params"] = params
         
-        if self.is_acma_token:
-            # Campaign API: POST /v2/campaigns/*/offers/update expects offers array
-            payload = {
-                "offers": [offer]
-            }
+        is_digital = product.product_type == models.ProductType.DIGITAL
+        if is_digital:
+            offer.pop("type", None)
+            offer["downloadable"] = True
+            if offer.get("marketCategoryId") or base_data.get("marketCategoryId"):
+                offer["marketCategoryId"] = offer.get("marketCategoryId") or base_data.get(
+                    "marketCategoryId"
+                )
+            offer["parameterValues"] = _with_email_digital_delivery(
+                offer.get("parameterValues")
+            )
+            offer["vat"] = base_data.get("vat") or "NOT_APPLICABLE"
+
+        if use_business_mappings:
+            payload = {"offerMappings": [{"offer": offer}]}
+        elif self.is_acma_token:
+            payload = {"offers": [offer]}
         else:
-            # Business API expects {"offerMappingEntries": [{"offer": {...}}]}
-            payload = {
-                "offerMappingEntries": [{
-                    "offer": offer
-                }]
-            }
+            payload = {"offerMappingEntries": [{"offer": offer}]}
         
         try:
             with httpx.Client() as client:
@@ -496,8 +586,190 @@ class YandexMarketAPI:
                 response.raise_for_status()
                 return response.json()
         except httpx.HTTPError as e:
-            raise Exception(f"Failed to update product on Yandex Market: {str(e)}")
+            detail = ""
+            if getattr(e, "response", None) is not None:
+                try:
+                    detail = f" — {e.response.text[:800]}"
+                except Exception:
+                    pass
+            raise Exception(f"Failed to update product on Yandex Market: {e}{detail}")
+
+    def update_product_pictures(
+        self, product: models.Product, pictures: List[str], *, allow_empty: bool = False
+    ) -> Dict:
+        """Push offerId + pictures only (business offer-mappings)."""
+        if not self.business_id:
+            raise ValueError("business_id is required")
+        pics = sanitize_yandex_media_urls(pictures, "picture")
+        if not pics and not allow_empty:
+            return {}
+        base_data = product.yandex_full_data or {}
+        shop_sku = product.yandex_market_sku or base_data.get("offerId") or product.yandex_market_id
+        offer_id = base_data.get("offerId") or product.yandex_market_id or shop_sku
+        offer = {"offerId": offer_id, "shopSku": shop_sku, "pictures": pics}
+        url = f"{self.base_url}/v2/businesses/{self.business_id}/offer-mappings/update"
+        payload = {"offerMappings": [{"offer": offer}]}
+        with httpx.Client() as client:
+            response = client.post(
+                url, json=payload, headers=self._get_headers(), timeout=30.0
+            )
+            try:
+                response.raise_for_status()
+            except httpx.HTTPError as e:
+                detail = response.text[:800] if response is not None else ""
+                raise Exception(f"Failed to update pictures on Yandex: {e} — {detail}") from e
+            return response.json()
+
+    def clear_product_pictures(self, product: models.Product) -> Dict:
+        """Remove all offer pictures on Yandex (empty pictures list)."""
+        return self.update_product_pictures(product, [], allow_empty=True)
+
+    def update_product_name_description(
+        self, product: models.Product, *, name: str, description: str
+    ) -> Dict:
+        """Push only offerId + name + description (avoids full-offer validation side effects)."""
+        base_data = product.yandex_full_data or {}
+        shop_sku = product.yandex_market_sku or base_data.get("offerId") or product.yandex_market_id
+        offer_id = base_data.get("offerId") or product.yandex_market_id or shop_sku
+        offer = {
+            "offerId": offer_id,
+            "shopSku": shop_sku,
+            "name": name,
+            "description": description or "",
+        }
+        if self.is_acma_token and self.business_id:
+            url = f"{self.base_url}/v2/businesses/{self.business_id}/offer-mappings/update"
+            payload = {"offerMappings": [{"offer": offer}]}
+        elif self.is_acma_token:
+            url = f"{self.base_url}/v2/campaigns/{self.campaign_id}/offers/update"
+            payload = {"offers": [offer]}
+        else:
+            url = f"{self.base_url}/v2/businesses/{self.business_id}/offer-mappings/update"
+            payload = {"offerMappings": [{"offer": offer}]}
+        with httpx.Client() as client:
+            response = client.post(
+                url, json=payload, headers=self._get_headers(), timeout=30.0
+            )
+            try:
+                response.raise_for_status()
+            except httpx.HTTPError as e:
+                detail = response.text[:800] if response is not None else ""
+                raise Exception(f"Failed to update name/description on Yandex: {e} — {detail}") from e
+            return response.json()
+
+    def set_offer_downloadable(self, product: models.Product, *, model: str = "DBS") -> Dict:
+        """Mark an offer digital: downloadable=true + DBS model (partial offer update)."""
+        base_data = product.yandex_full_data or {}
+        shop_sku = product.yandex_market_sku or base_data.get("offerId") or product.yandex_market_id
+        offer_id = base_data.get("offerId") or product.yandex_market_id or shop_sku
+        offer = {
+            "offerId": offer_id,
+            "shopSku": shop_sku,
+            "downloadable": True,
+            "model": model,
+        }
+        url = f"{self.base_url}/v2/businesses/{self.business_id}/offer-mappings/update"
+        payload = {"offerMappings": [{"offer": offer}]}
+        with httpx.Client() as client:
+            response = client.post(
+                url, json=payload, headers=self._get_headers(), timeout=30.0
+            )
+            try:
+                response.raise_for_status()
+            except httpx.HTTPError as e:
+                detail = response.text[:800] if response is not None else ""
+                raise Exception(f"Failed to set digital flag on Yandex: {e} — {detail}") from e
+            return response.json()
+
+    def update_product_parameter_values(
+        self, product: models.Product, parameter_values: List[Dict]
+    ) -> Dict:
+        """Push offerId + full parameterValues (e.g. Platform multiselect)."""
+        base_data = product.yandex_full_data or {}
+        shop_sku = product.yandex_market_sku or base_data.get("offerId") or product.yandex_market_id
+        offer_id = base_data.get("offerId") or product.yandex_market_id or shop_sku
+        offer = {
+            "offerId": offer_id,
+            "shopSku": shop_sku,
+            "parameterValues": parameter_values,
+        }
+        if self.business_id:
+            url = f"{self.base_url}/v2/businesses/{self.business_id}/offer-mappings/update"
+            payload = {"offerMappings": [{"offer": offer}]}
+        elif self.is_acma_token:
+            url = f"{self.base_url}/v2/campaigns/{self.campaign_id}/offers/update"
+            payload = {"offers": [offer]}
+        else:
+            url = f"{self.base_url}/v2/businesses/{self.business_id}/offer-mappings/update"
+            payload = {"offerMappings": [{"offer": offer}]}
+        with httpx.Client() as client:
+            response = client.post(
+                url, json=payload, headers=self._get_headers(), timeout=30.0
+            )
+            try:
+                response.raise_for_status()
+            except httpx.HTTPError as e:
+                detail = response.text[:800] if response is not None else ""
+                raise Exception(
+                    f"Failed to update parameterValues on Yandex: {e} — {detail}"
+                ) from e
+            return response.json()
     
+    def update_product_vendor(self, product: models.Product, vendor: str) -> Dict:
+        """Push only offerId + vendor (brand/manufacturer, «Бренд»)."""
+        if not self.business_id:
+            raise ValueError("business_id is required")
+        base_data = product.yandex_full_data or {}
+        shop_sku = product.yandex_market_sku or base_data.get("offerId") or product.yandex_market_id
+        offer_id = base_data.get("offerId") or product.yandex_market_id or shop_sku
+        vendor_clean = (vendor or "").strip()[:100]
+        if not vendor_clean:
+            return {}
+        offer = {"offerId": offer_id, "shopSku": shop_sku, "vendor": vendor_clean}
+        url = f"{self.base_url}/v2/businesses/{self.business_id}/offer-mappings/update"
+        payload = {"offerMappings": [{"offer": offer}]}
+        with httpx.Client() as client:
+            response = client.post(
+                url, json=payload, headers=self._get_headers(), timeout=30.0
+            )
+            try:
+                response.raise_for_status()
+            except httpx.HTTPError as e:
+                detail = response.text[:800] if response is not None else ""
+                raise Exception(f"Failed to update vendor on Yandex: {e} — {detail}") from e
+            return response.json()
+
+    def update_product_category(
+        self, product: models.Product, market_category_id: int, parameter_values: List[Dict]
+    ) -> Dict:
+        """Change leaf category; pass the new category's characteristic values too.
+
+        Category changes are applied asynchronously (usually 1-2 minutes).
+        """
+        if not self.business_id:
+            raise ValueError("business_id is required")
+        base_data = product.yandex_full_data or {}
+        shop_sku = product.yandex_market_sku or base_data.get("offerId") or product.yandex_market_id
+        offer_id = base_data.get("offerId") or product.yandex_market_id or shop_sku
+        offer = {
+            "offerId": offer_id,
+            "shopSku": shop_sku,
+            "marketCategoryId": int(market_category_id),
+            "parameterValues": parameter_values or [],
+        }
+        url = f"{self.base_url}/v2/businesses/{self.business_id}/offer-mappings/update"
+        payload = {"offerMappings": [{"offer": offer}]}
+        with httpx.Client() as client:
+            response = client.post(
+                url, json=payload, headers=self._get_headers(), timeout=30.0
+            )
+            try:
+                response.raise_for_status()
+            except httpx.HTTPError as e:
+                detail = response.text[:800] if response is not None else ""
+                raise Exception(f"Failed to update category on Yandex: {e} — {detail}") from e
+            return response.json()
+
     def _offers_from_response(self, data: Dict[str, Any]) -> List[Dict]:
         if "offers" in data:
             offers = data.get("offers") or []
@@ -954,20 +1226,20 @@ class YandexMarketAPI:
             "items": items
         }
         
-        # Debug: Print the actual payload being sent
-        import json
         print(f"📤 Delivering digital goods for order {order_id}")
         print(f"   URL: {url}")
         print(f"   Items: {len(items)}")
-        print(f"   Payload JSON: {json.dumps(payload, indent=2, ensure_ascii=False)}")
         
         # Verify activate_till is present in all items (snake_case, not camelCase!)
         for idx, item in enumerate(items):
             if "activate_till" not in item or item["activate_till"] is None:
-                raise ValueError(f"Item at index {idx} is missing activate_till field: {item}")
+                raise ValueError(f"Item at index {idx} is missing activate_till")
             if "codes" not in item or not item["codes"]:
-                raise ValueError(f"Item at index {idx} is missing codes array: {item}")
-            print(f"   Item {idx}: id={item.get('id')}, codes={item.get('codes')}, activate_till={item.get('activate_till')}")
+                raise ValueError(f"Item at index {idx} is missing codes")
+            print(
+                f"   Item {idx}: id={item.get('id')}, "
+                f"code_count={len(item.get('codes') or [])}, activate_till={item.get('activate_till')}"
+            )
         
         try:
             # Manually serialize JSON to ensure activateTill is included
@@ -977,9 +1249,9 @@ class YandexMarketAPI:
             # Double-check activate_till and codes are in the serialized JSON
             json_str_check = json_bytes.decode('utf-8')
             if '"activate_till"' not in json_str_check:
-                raise ValueError(f"activate_till missing from serialized JSON! JSON: {json_str_check}")
+                raise ValueError("activate_till missing from serialized JSON")
             if '"codes"' not in json_str_check:
-                raise ValueError(f"codes missing from serialized JSON! JSON: {json_str_check}")
+                raise ValueError("codes missing from serialized JSON")
             
             # Use data parameter with manually serialized JSON and explicit Content-Type
             headers = {**self._get_headers(), "Content-Type": "application/json; charset=utf-8"}
@@ -999,7 +1271,7 @@ class YandexMarketAPI:
         except httpx.HTTPError as e:
             error_detail = ""
             if hasattr(e, 'response') and e.response:
-                error_detail = f" - Status: {e.response.status_code}, Body: {e.response.text}"
+                error_detail = f" - Status: {e.response.status_code}"
             raise Exception(f"Failed to deliver digital goods for order {order_id}{error_detail}")
     
     def complete_order(self, order_id: str, activation_code: str, activation_instructions: str, item_id: int = None, activate_till: str = None) -> Dict:
@@ -1074,21 +1346,18 @@ class YandexMarketAPI:
         
         items = [item_dict]
         
-        # Debug: Print item structure
-        print(f"🔍 Item structure before sending:")
-        import json
-        print(json.dumps(items, indent=2, ensure_ascii=False))
-        print(f"   activate_till in dict: {'activate_till' in item_dict}")
-        print(f"   activate_till value: {repr(item_dict.get('activate_till'))}")
-        print(f"   codes in dict: {'codes' in item_dict}")
-        print(f"   codes value: {repr(item_dict.get('codes'))}")
+        print(
+            f"🔍 Item id={item_dict.get('id')} "
+            f"code_count={len(item_dict.get('codes') or [])} "
+            f"activate_till={item_dict.get('activate_till')}"
+        )
         
         # Verify the field is actually in the JSON string
         json_str = json.dumps(items, ensure_ascii=False)
         if '"activate_till"' not in json_str:
-            raise ValueError(f"activate_till field missing from JSON serialization! JSON: {json_str}")
+            raise ValueError("activate_till field missing from JSON serialization")
         if '"codes"' not in json_str:
-            raise ValueError(f"codes field missing from JSON serialization! JSON: {json_str}")
+            raise ValueError("codes field missing from JSON serialization")
         
         return self.deliver_digital_goods(order_id, items)
     
@@ -1387,7 +1656,8 @@ class YandexMarketAPI:
             raise ValueError("business_id is required for chat operations")
 
         url = f"{self.base_url}/v2/businesses/{self.business_id}/chats/new"
-        payload = {"orderId": int(order_id), "context": {"type": "ORDER", "id": int(order_id)}}
+        oid = int(order_id)
+        payload = {"context": {"type": "ORDER", "id": oid}}
 
         try:
             with httpx.Client() as client:
@@ -1612,7 +1882,7 @@ class YandexMarketAPI:
                 if not chat_id:
                     # Create chat for the order (or return previously created one)
                     create_url = f"{self.base_url}/v2/businesses/{self.business_id}/chats/new"
-                    create_payload = {"orderId": order_id_int, "context": {"type": "ORDER", "id": order_id_int}}
+                    create_payload = {"context": {"type": "ORDER", "id": order_id_int}}
                     create_resp = client.post(
                         create_url,
                         json=create_payload,
@@ -2023,26 +2293,39 @@ class YandexMarketAPI:
         Create multiple products at once (bulk operation)
         More efficient than creating products one by one
         """
-        if self.is_acma_token:
+        offers = [self._build_offer_payload(product) for product in products]
+        if self.business_id:
+            url = f"{self.base_url}/v2/businesses/{self.business_id}/offer-mappings/update"
+            payload = {"offerMappings": [{"offer": offer} for offer in offers]}
+        elif self.is_acma_token:
             url = f"{self.base_url}/v2/campaigns/{self.campaign_id}/offers/update"
+            payload = {"offers": offers}
         else:
             url = f"{self.base_url}/v2/businesses/{self.business_id}/offer-mappings/update"
-
-        if self.is_acma_token:
-            payload = {"offers": [self._build_offer_payload(product) for product in products]}
-        else:
-            payload = {
-                "offerMappings": [
-                    {"offer": self._build_offer_payload(product)} for product in products
-                ]
-            }
+            payload = {"offerMappings": [{"offer": offer} for offer in offers]}
 
         try:
             response = self._make_request(
                 "POST", url, json=payload, headers=self._get_headers(), timeout=60.0
             )
             response.raise_for_status()
-            return response.json()
+            result = response.json()
+            if self.business_id:
+                content = []
+                for product, offer in zip(products, offers):
+                    if (
+                        product.product_type == models.ProductType.DIGITAL
+                        and offer.get("marketCategoryId")
+                    ):
+                        content.append(
+                            _email_delivery_content(
+                                offer.get("offerId") or offer.get("shopSku"),
+                                offer["marketCategoryId"],
+                            )
+                        )
+                if content:
+                    self._update_offer_card_content(content)
+            return result
         except httpx.HTTPError as e:
             raise Exception(f"Failed to create bulk products: {str(e)}")
     
@@ -2070,6 +2353,40 @@ class YandexMarketAPI:
             "errors": errors
         }
     
+    def _update_offer_card_content(self, offers_content: List[Dict]) -> Dict:
+        """POST offer-cards/update. Category characteristics are not saved by offer-mappings/update."""
+        if not self.business_id:
+            raise ValueError("business_id is required to update offer cards")
+        url = f"{self.base_url}/v2/businesses/{self.business_id}/offer-cards/update"
+        response = self._make_request(
+            "POST",
+            url,
+            json={"offersContent": offers_content},
+            headers=self._get_headers(),
+            timeout=60.0,
+        )
+        try:
+            response.raise_for_status()
+        except httpx.HTTPError as e:
+            detail = response.text[:800] if response is not None else ""
+            raise Exception(f"Failed to update offer card content: {e} — {detail}") from e
+        data = response.json()
+        for row in data.get("results") or []:
+            if not isinstance(row, dict):
+                continue
+            errors = [
+                err
+                for err in (row.get("errors") or [])
+                if not (
+                    isinstance(err, dict)
+                    and err.get("type") == "UNKNOWN_PARAMETER"
+                    and err.get("parameterId") == _DIGITAL_DELIVERY_PARAM_ID
+                )
+            ]
+            if errors:
+                raise Exception(f"Failed to update offer card content: {errors}")
+        return data
+
     # Helper method to build offer payload (extracted for reuse)
     def _build_offer_payload(self, product: models.Product) -> Dict:
         """Build offer payload from product model"""
@@ -2093,20 +2410,25 @@ class YandexMarketAPI:
             "availability": "ACTIVE" if product.is_active else "INACTIVE",
         }
         
-        # For digital products, use DBS model
+        # Same card shape as create_product: downloadable, no offer.type,
+        # marketCategoryId, email digital delivery.
         if product.product_type == models.ProductType.DIGITAL:
-            offer["type"] = "DIGITAL"
+            offer["downloadable"] = True
             offer["model"] = product.yandex_model or "DBS"
+            stored_params = []
+            if product.yandex_full_data:
+                stored_params = product.yandex_full_data.get("parameterValues") or []
+            offer["parameterValues"] = _with_email_digital_delivery(stored_params)
         else:
             offer["type"] = "PHYSICAL"
             if product.yandex_model:
                 offer["model"] = product.yandex_model
         
-        # Category information
         if product.yandex_category_id:
-            offer["categoryId"] = product.yandex_category_id
-        elif product.yandex_category_id:
-            offer["marketCategoryId"] = product.yandex_category_id
+            if product.product_type == models.ProductType.DIGITAL:
+                offer["marketCategoryId"] = product.yandex_category_id
+            else:
+                offer["categoryId"] = product.yandex_category_id
         
         # Product parameters
         params = {}

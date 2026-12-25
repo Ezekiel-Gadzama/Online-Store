@@ -51,6 +51,7 @@ def get_business_ids_with_yandex_config():
 def run_order_sync():
     """Sync orders from Yandex for all configured stores."""
     from app.main import _sync_orders_sync
+    from app.jobs.activation_delivery_jobs import run_greeting_retries
 
     targets = get_store_sync_targets()
     if not targets:
@@ -66,6 +67,10 @@ def run_order_sync():
                 print(f"[Cron] Error syncing orders for business_id={business_id}: {e}")
                 import traceback
                 traceback.print_exc()
+        try:
+            run_greeting_retries()
+        except Exception as e:
+            print(f"[Cron] Greeting retry error: {e}")
         return
 
     for business_id, store_id in targets:
@@ -76,6 +81,10 @@ def run_order_sync():
             print(f"[Cron] Error syncing orders for business_id={business_id} store={store_id}: {e}")
             import traceback
             traceback.print_exc()
+    try:
+        run_greeting_retries()
+    except Exception as e:
+        print(f"[Cron] Greeting retry error: {e}")
 
 
 def run_product_sync():

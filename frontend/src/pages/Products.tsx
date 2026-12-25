@@ -69,15 +69,23 @@ export default function Products() {
       if (viewingProduct && viewingProduct.id === updatedProduct.id) {
         setViewingProduct(updatedProduct)
       }
-      const yandexPatch = variables.data.yandex_field_updates
-      const syncedMarketplace =
-        yandexPatch && Object.keys(yandexPatch).length > 0
-      showNotification(
-        'success',
-        syncedMarketplace
-          ? 'Product saved and synced to the connected marketplace.'
-          : 'Product saved.'
-      )
+      if (typeof variables.data.is_active === 'boolean') {
+        showNotification(
+          'success',
+          variables.data.is_active
+            ? 'Product is active on Yandex.'
+            : 'Product is hidden on Yandex.'
+        )
+      } else {
+        const yandexPatch = variables.data.yandex_field_updates
+        const syncedMarketplace = yandexPatch && Object.keys(yandexPatch).length > 0
+        showNotification(
+          'success',
+          syncedMarketplace
+            ? 'Product saved and synced to the connected marketplace.'
+            : 'Product saved.'
+        )
+      }
     },
     onError: (error: any) => {
       showNotification('error', 'Failed to update product: ' + (error?.response?.data?.detail || error.message))
@@ -259,7 +267,13 @@ export default function Products() {
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${product.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>{product.is_active ? 'Active' : 'Inactive'}</span>
+                        <button
+                          type="button"
+                          disabled={updateProductMutation.isPending}
+                          title={product.is_active ? 'Hide this product on Yandex' : 'Show this product on Yandex'}
+                          onClick={() => updateProductMutation.mutate({ id: product.id, data: { is_active: !product.is_active } })}
+                          className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${product.is_active ? 'bg-green-100 text-green-800 hover:bg-green-200' : 'bg-gray-100 text-gray-800 hover:bg-gray-200'} disabled:opacity-50`}
+                        >{product.is_active ? 'Active' : 'Inactive'}</button>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm">
                         {product.documentation_id ? <button onClick={() => setViewingDoc(product.documentation_id!)} className="text-blue-600 hover:text-blue-800 underline">{allDocumentations?.find(d => d.id === product.documentation_id)?.name || `Doc #${product.documentation_id}`}</button> : <span className="text-gray-400">—</span>}
@@ -286,7 +300,13 @@ export default function Products() {
                 <div key={product.id} className="bg-white shadow rounded-lg p-4 border border-gray-100">
                   <div className="flex justify-between items-start gap-2 mb-2">
                     <span className="text-sm font-medium text-gray-900 line-clamp-2">{product.name}</span>
-                    <span className={`shrink-0 px-2 py-1 text-xs font-semibold rounded-full ${product.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>{product.is_active ? 'Active' : 'Inactive'}</span>
+                    <button
+                      type="button"
+                      disabled={updateProductMutation.isPending}
+                      title={product.is_active ? 'Hide this product on Yandex' : 'Show this product on Yandex'}
+                      onClick={() => updateProductMutation.mutate({ id: product.id, data: { is_active: !product.is_active } })}
+                      className={`shrink-0 px-2 py-1 text-xs font-semibold rounded-full ${product.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'} disabled:opacity-50`}
+                    >{product.is_active ? 'Active' : 'Inactive'}</button>
                   </div>
                   <div className="mb-2">
                     <select

@@ -243,12 +243,14 @@ async def yandex_market_webhook(
                     if not offer_id:
                         continue
                     
-                    # Try to find product
+                    # shopSku is often missing. Comparing a column to None becomes IS NULL
+                    # and matches a different product than this offer.
+                    shop_sku = item.get("shopSku") or offer_id
                     product = db.query(models.Product).filter(
                         (models.Product.yandex_market_id == offer_id) |
-                        (models.Product.yandex_market_id == item.get("shopSku")) |
+                        (models.Product.yandex_market_id == shop_sku) |
                         (models.Product.yandex_market_sku == offer_id) |
-                        (models.Product.yandex_market_sku == item.get("shopSku"))
+                        (models.Product.yandex_market_sku == shop_sku)
                     ).first()
                     
                     # Only create order record if product exists and doesn't have one yet

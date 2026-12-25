@@ -16,6 +16,10 @@ alwaysApply: true
 
 Offline copies live in `docs/yandex-api-reference/` (regenerate with `python download_yandex_docs.py`). Open **one** file that matches the endpoint you need; do not batch-read the folder.
 
+## Yandex product cards
+
+Product-card work (MRKT article numbers, naming, dedupe, categories, images, «Издатель», pricing) has its own rules: `.cursor/rules/yandex-product-cards.mdc`. Key points: images must be URLs (no binary upload) and ≥200×200 px; «Издатель» is vendor + param 45130831 (45130897 is «Разработчик»); use the right leaf category (software / gift cards / subscriptions / game currency), not always «Видеоигры в электронном формате»; selling price = source price in RUB + 50%.
+
 ## VPS / deploy
 
 - `DEPLOY_VPS.md`, `docs/BACKUP_AND_MIGRATION.md`, `scripts/migrate_vps_data.py`, `scripts/deploy_vps.py`.

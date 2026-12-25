@@ -111,4 +111,93 @@ def ensure_database_schema(db: Session) -> None:
           AND (marketplace_purchase_links IS NULL OR marketplace_purchase_links = '{}'::jsonb)
     """))
 
+    db.execute(text("""
+        CREATE TABLE IF NOT EXISTS order_activation_deliveries (
+            id SERIAL PRIMARY KEY,
+            business_id INTEGER NOT NULL REFERENCES users(id),
+            yandex_order_id VARCHAR NOT NULL,
+            manual_activation_keys JSONB,
+            skip_greeting BOOLEAN NOT NULL DEFAULT FALSE,
+            greeting_retrying BOOLEAN NOT NULL DEFAULT FALSE,
+            greeting_last_error TEXT,
+            next_greeting_retry_at TIMESTAMPTZ,
+            created_at TIMESTAMPTZ DEFAULT now(),
+            updated_at TIMESTAMPTZ,
+            CONSTRAINT uq_activation_delivery_order UNIQUE (business_id, yandex_order_id)
+        )
+    """))
+    db.execute(text("""
+        CREATE INDEX IF NOT EXISTS ix_order_activation_deliveries_retry
+        ON order_activation_deliveries (greeting_retrying, next_greeting_retry_at)
+        WHERE greeting_retrying = TRUE
+    """))
+
+    db.execute(text("""
+        ALTER TABLE products
+        ADD COLUMN IF NOT EXISTS fulfillment_mode VARCHAR(32) NOT NULL DEFAULT 'inventory'
+    """))
+    db.execute(text("""
+        ALTER TABLE products
+        ADD COLUMN IF NOT EXISTS supply_offers JSONB NOT NULL DEFAULT '[]'::jsonb
+    """))
+    db.execute(text("""
+        ALTER TABLE orders
+        ADD COLUMN IF NOT EXISTS marketplace_delivery_snapshot JSONB
+    """))
+    db.execute(text("""
+        CREATE TABLE IF NOT EXISTS fulfillment_templates (
+            id SERIAL PRIMARY KEY,
+            business_id INTEGER NOT NULL REFERENCES users(id),
+            family VARCHAR(64) NOT NULL,
+            name VARCHAR NOT NULL,
+            buyer_slip_html TEXT NOT NULL,
+            staff_markdown TEXT NOT NULL,
+            activate_till_days INTEGER NOT NULL DEFAULT 30,
+            version INTEGER NOT NULL DEFAULT 1,
+            created_at TIMESTAMPTZ DEFAULT now(),
+            updated_at TIMESTAMPTZ
+        )
+    """))
+    db.execute(text("""
+        CREATE INDEX IF NOT EXISTS ix_fulfillment_templates_business_family
+        ON fulfillment_templates (business_id, family)
+    """))
+    db.execute(text("""
+        CREATE TABLE IF NOT EXISTS product_fulfillment_profiles (
+            id SERIAL PRIMARY KEY,
+            product_id INTEGER NOT NULL REFERENCES products(id),
+            template_id INTEGER NOT NULL REFERENCES fulfillment_templates(id),
+            shop_parser_overrides JSONB NOT NULL DEFAULT '{}'::jsonb,
+            activate_till_days INTEGER,
+            created_at TIMESTAMPTZ DEFAULT now(),
+            CONSTRAINT uq_product_fulfillment_profile UNIQUE (product_id)
+        )
+    """))
+    db.execute(text("""
+        CREATE TABLE IF NOT EXISTS supply_fulfillment_jobs (
+            id SERIAL PRIMARY KEY,
+            business_id INTEGER NOT NULL REFERENCES users(id),
+            order_id INTEGER NOT NULL REFERENCES orders(id),
+            marketplace VARCHAR(32) NOT NULL DEFAULT 'yandex',
+            marketplace_order_id VARCHAR NOT NULL,
+            status VARCHAR(32) NOT NULL DEFAULT 'queued',
+            chosen_offer JSONB,
+            supplier_order_ref VARCHAR,
+            error_code VARCHAR,
+            error_detail TEXT,
+            attempt_log JSONB NOT NULL DEFAULT '[]'::jsonb,
+            parsed_payload JSONB,
+            email_deadline_at TIMESTAMPTZ,
+            alert_sent BOOLEAN NOT NULL DEFAULT FALSE,
+            created_at TIMESTAMPTZ DEFAULT now(),
+            updated_at TIMESTAMPTZ
+        )
+    """))
+    db.execute(text("""
+        CREATE INDEX IF NOT EXISTS ix_supply_jobs_status ON supply_fulfillment_jobs (status)
+    """))
+    db.execute(text("""
+        CREATE INDEX IF NOT EXISTS ix_supply_jobs_order ON supply_fulfillment_jobs (order_id)
+    """))
+
     db.commit()

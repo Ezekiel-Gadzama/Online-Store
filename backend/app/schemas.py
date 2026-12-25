@@ -29,6 +29,7 @@ class ProductBase(BaseModel):
     marketplace_purchase_links: Dict[str, str] = Field(default_factory=dict)
     usage_period: Optional[int] = None
     is_active: bool = True
+    fulfillment_mode: str = "inventory"
     # All Yandex fields are stored in yandex_full_data JSON, not as individual fields
 
 
@@ -45,6 +46,7 @@ class ProductUpdate(BaseModel):
     marketplace_purchase_links: Optional[Dict[str, str]] = None
     usage_period: Optional[int] = Field(None, ge=1, description="Usage period in days for physical products")
     is_active: Optional[bool] = None
+    fulfillment_mode: Optional[str] = None
     
     # Dynamic field updates from Yandex JSON (all Yandex fields are edited here)
     yandex_field_updates: Optional[Dict[str, Any]] = None
@@ -198,6 +200,9 @@ class Order(OrderBase):
     assigned_to_user_id: Optional[int] = None
     assigned_to_name: Optional[str] = None
     has_chat: Optional[bool] = None
+    greeting_retrying: bool = False
+    greeting_last_error: Optional[str] = None
+    next_greeting_retry_at: Optional[datetime] = None
     created_at: datetime
     updated_at: Optional[datetime] = None
     completed_at: Optional[datetime] = None

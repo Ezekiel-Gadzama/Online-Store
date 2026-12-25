@@ -194,7 +194,7 @@ POSTGRES_DB=yandex_market
 ```bash
 createdb yandex_market
 ```
-3. Update `backend/.env`:
+3. Update the repo-root `.env`:
 ```env
 DATABASE_URL=postgresql://user:password@localhost:5432/yandex_market
 ```

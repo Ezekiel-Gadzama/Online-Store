@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { activationTemplatesApi, ActivationTemplate, ActivationTemplateCreate } from '../api/activationTemplates'
-import { Plus, Edit, Trash2, X, Bold, Italic, Underline, Copy, Upload, Check } from 'lucide-react'
+import { Plus, Edit, Trash2, X, Copy, Upload, Check } from 'lucide-react'
 import ConfirmationModal from '../components/ConfirmationModal'
 import FeedbackButton from '../components/FeedbackButton'
 
@@ -30,13 +30,12 @@ function TemplateBodyPreview({ body }: { body: string }) {
 
   return (
     <div className="mt-3 relative">
-      <div 
+      <div
         ref={containerRef}
-        className="text-sm text-gray-700 bg-gray-50 p-3 rounded border max-h-20 overflow-hidden relative"
-        dangerouslySetInnerHTML={{ 
-          __html: body
-        }}
-      />
+        className="text-sm text-gray-700 bg-gray-50 p-3 rounded border max-h-20 overflow-hidden relative whitespace-pre-wrap"
+      >
+        {body}
+      </div>
       {showEllipsis && (
         <div className="absolute bottom-0 right-0 px-3 pb-1 bg-gray-50 text-gray-500 font-semibold">
           ...
@@ -288,134 +287,6 @@ export default function ActivationTemplates() {
   )
 }
 
-// Rich Text Editor Component
-function RichTextEditor({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  const editorRef = useRef<HTMLDivElement>(null)
-  const [fontSize, setFontSize] = useState('14px')
-  const lastSyncedValue = useRef<string>('')
-  const isUpdatingFromUser = useRef(false)
-
-  // Initialize and sync value from props only when it changes externally
-  useEffect(() => {
-    if (editorRef.current && !isUpdatingFromUser.current) {
-      // Only update if the prop value is different from what we last synced
-      if (value !== lastSyncedValue.current) {
-        const currentContent = editorRef.current.innerHTML || ''
-        // Only update if the content is actually different
-        if (currentContent !== value) {
-          editorRef.current.innerHTML = value || ''
-          lastSyncedValue.current = value || ''
-        }
-      }
-    }
-    // Reset the flag after effect runs
-    isUpdatingFromUser.current = false
-  }, [value])
-
-  const applyFormat = (command: string, value?: string) => {
-    document.execCommand(command, false, value)
-    editorRef.current?.focus()
-    // Update value after formatting
-    if (editorRef.current) {
-      const newValue = editorRef.current.innerHTML || ''
-      isUpdatingFromUser.current = true
-      lastSyncedValue.current = newValue
-      onChange(newValue)
-    }
-  }
-
-  const handleInput = () => {
-    if (editorRef.current) {
-      const newValue = editorRef.current.innerHTML || ''
-      isUpdatingFromUser.current = true
-      lastSyncedValue.current = newValue
-      onChange(newValue)
-    }
-  }
-
-  return (
-    <div className="border border-gray-300 rounded-md">
-      {/* Toolbar */}
-      <div className="flex items-center space-x-2 p-2 border-b border-gray-200 bg-gray-50">
-        <button
-          type="button"
-          onClick={() => applyFormat('bold')}
-          className="p-2 hover:bg-gray-200 rounded"
-          title="Bold"
-        >
-          <Bold className="h-4 w-4" />
-        </button>
-        <button
-          type="button"
-          onClick={() => applyFormat('italic')}
-          className="p-2 hover:bg-gray-200 rounded"
-          title="Italic"
-        >
-          <Italic className="h-4 w-4" />
-        </button>
-        <button
-          type="button"
-          onClick={() => applyFormat('underline')}
-          className="p-2 hover:bg-gray-200 rounded"
-          title="Underline"
-        >
-          <Underline className="h-4 w-4" />
-        </button>
-        <div className="border-l border-gray-300 h-6 mx-2" />
-        <select
-          value={fontSize}
-          onChange={(e) => {
-            setFontSize(e.target.value)
-            applyFormat('fontSize', e.target.value)
-          }}
-          className="px-2 py-1 border border-gray-300 rounded text-sm"
-        >
-          <option value="12px">12px</option>
-          <option value="14px">14px</option>
-          <option value="16px">16px</option>
-          <option value="18px">18px</option>
-          <option value="20px">20px</option>
-          <option value="24px">24px</option>
-        </select>
-        <div className="border-l border-gray-300 h-6 mx-2" />
-        <button
-          type="button"
-          onClick={() => {
-            const selection = window.getSelection()
-            if (selection && selection.rangeCount > 0) {
-              const range = selection.getRangeAt(0)
-              const span = document.createElement('span')
-              span.style.backgroundColor = 'yellow'
-              try {
-                range.surroundContents(span)
-                handleInput()
-              } catch (e) {
-                // If surroundContents fails, try alternative
-                span.appendChild(range.extractContents())
-                range.insertNode(span)
-                handleInput()
-              }
-            }
-          }}
-          className="px-3 py-1 text-sm border border-gray-300 rounded hover:bg-gray-200"
-          title="Highlight"
-        >
-          Highlight
-        </button>
-      </div>
-      {/* Editor */}
-      <div
-        ref={editorRef}
-        contentEditable
-        onInput={handleInput}
-        className="min-h-[200px] p-3 focus:outline-none"
-        style={{ fontSize }}
-        suppressContentEditableWarning
-      />
-    </div>
-  )
-}
-
 // Template Modal Component
 function TemplateModal({
   template,
@@ -542,9 +413,18 @@ function TemplateModal({
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Body (Plain Text) *
               </label>
-              <RichTextEditor value={body} onChange={setBody} />
+              <textarea
+                value={body}
+                onChange={(e) => setBody(e.target.value)}
+                required
+                rows={18}
+                spellCheck={false}
+                className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 text-sm font-mono whitespace-pre-wrap leading-relaxed min-h-[280px] focus:outline-none focus:ring-1 focus:ring-blue-500"
+                placeholder="Write activation instructions. Use blank lines between sections."
+              />
               <p className="mt-2 text-xs text-gray-500">
-                This is the main instruction text. The activation code, expiry date, and footer will be automatically added when sending.
+                Plain text with line breaks preserved. The activation code, expiry date, and footer are added automatically when sending.{' '}
+                Optional placeholders: {'{key}'}, {'{keys}'}, {'{code}'}, {'{extra}'} (extras omitted when empty).
               </p>
             </div>
             <div className="space-y-2">

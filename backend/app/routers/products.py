@@ -408,10 +408,27 @@ def update_product(
         else:
             db_product.yandex_full_data = yandex_field_updates
     
+    if "is_active" in update_data and bool(update_data["is_active"]) != bool(db_product.is_active):
+        sku = db_product.yandex_market_sku or db_product.yandex_market_id
+        if sku:
+            try:
+                yandex_api = YandexMarketAPI(
+                    business_id=db_product.business_id,
+                    db=db,
+                    store_id=db_product.store_id,
+                )
+                yandex_api.update_product_availability(sku, bool(update_data["is_active"]))
+            except Exception as e:
+                raise HTTPException(
+                    status_code=502,
+                    detail=f"Could not change Yandex visibility: {e}",
+                )
+
     # Local-only fields (not pushed as Yandex JSON patches)
     local_only_fields = [
         'product_type', 'cost_price', 'supplier_url', 'supplier_name',
         'email_template_id', 'documentation_id', 'usage_period', 'is_active',
+        'fulfillment_mode',
     ]
     for field in local_only_fields:
         if field in update_data:

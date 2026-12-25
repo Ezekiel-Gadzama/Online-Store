@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import List, Dict, Optional
 from app import models
 from app.services.yandex_api import YandexMarketAPI
@@ -37,24 +37,74 @@ class OrderService:
         self.business_id = business_id
         self.yandex_api = YandexMarketAPI(business_id=business_id, db=db) if business_id else None
 
-    def _send_greeting_before_delivery(self, yandex_order_id: str) -> None:
-        """Open the order chat and send a one-time greeting before delivery.
+    def _send_greeting_before_delivery(self, yandex_order_id: str) -> bool:
+        """Send a one-time greeting in order chat before deliverDigitalGoods.
 
-        Idempotent: skips if the seller already has a message in the chat, so
-        repeated sync cycles or retries won't spam the buyer. Never raises —
-        a chat failure must not block delivering the activation code.
+        Returns True if the buyer chat already has a partner message or greeting
+        was sent successfully. Returns False on API failure (delivery must wait).
         """
         if not self.yandex_api:
-            return
+            return False
         try:
             existing = self.yandex_api.get_order_chat_messages(yandex_order_id) or []
             if any((m.get("sender") or "").upper() == "PARTNER" for m in existing):
                 print(f"ℹ️  Greeting already sent for order {yandex_order_id}, skipping")
-                return
+                return True
             self.yandex_api.send_order_chat_message(yandex_order_id, GREETING_BEFORE_ACTIVATION)
             print(f"✅ Sent greeting to order chat for {yandex_order_id}")
+            return True
         except Exception as e:
             print(f"⚠️  Could not send greeting to order chat for {yandex_order_id}: {e}")
+            return False
+
+    def _greeting_retry_message(self) -> str:
+        return (
+            "Could not send greeting to buyer chat. Retrying every minute. "
+            'Use "Force send" to deliver the activation without the greeting.'
+        )
+
+    def _upsert_greeting_retry(
+        self,
+        business_id: int,
+        yandex_order_id: str,
+        manual_activation_keys: Optional[Dict[int, str]],
+        error_detail: Optional[str],
+    ) -> None:
+        now = datetime.now(timezone.utc)
+        row = (
+            self.db.query(models.OrderActivationDelivery)
+            .filter(
+                models.OrderActivationDelivery.business_id == business_id,
+                models.OrderActivationDelivery.yandex_order_id == yandex_order_id,
+            )
+            .first()
+        )
+        if not row:
+            row = models.OrderActivationDelivery(
+                business_id=business_id,
+                yandex_order_id=yandex_order_id,
+            )
+            self.db.add(row)
+        row.skip_greeting = False
+        row.greeting_retrying = True
+        if manual_activation_keys is not None:
+            row.manual_activation_keys = manual_activation_keys
+        row.greeting_last_error = (error_detail or self._greeting_retry_message())[:500]
+        row.next_greeting_retry_at = now + timedelta(minutes=1)
+        self.db.commit()
+
+    def _clear_greeting_retry(self, business_id: int, yandex_order_id: str) -> None:
+        row = (
+            self.db.query(models.OrderActivationDelivery)
+            .filter(
+                models.OrderActivationDelivery.business_id == business_id,
+                models.OrderActivationDelivery.yandex_order_id == yandex_order_id,
+            )
+            .first()
+        )
+        if row:
+            self.db.delete(row)
+            self.db.commit()
 
     
     def _check_all_products_have_templates(self, yandex_order_id: str) -> tuple[bool, list]:
@@ -147,7 +197,31 @@ class OrderService:
         
         if product.product_type != models.ProductType.DIGITAL:
             return {"success": False, "message": "Only digital products can be auto-fulfilled"}
-        
+
+        if (getattr(product, "fulfillment_mode", None) or "inventory") == "supply_auto":
+            from app.supply.orchestrator import enqueue_for_order
+
+            job = enqueue_for_order(self.db, order)
+            return {
+                "success": True,
+                "message": "Supply purchase queued",
+                "supply_job_id": job.id if job else None,
+                "supply": True,
+            }
+
+        email_template = None
+        if product.email_template_id:
+            email_template = self.db.query(models.EmailTemplate).filter(
+                models.EmailTemplate.id == product.email_template_id
+            ).first()
+        # random_key is the only switch that invents a code. Anything else waits
+        # for a real key (supplier email on the supply path, or a key entered by staff).
+        if not email_template or not email_template.random_key:
+            return {
+                "success": False,
+                "message": "Activation template does not auto-generate a key",
+            }
+
         # Get an unused activation key
         activation_key = self.db.query(models.ActivationKey).filter(
             models.ActivationKey.product_id == order.product_id,
@@ -293,7 +367,12 @@ class OrderService:
         
         return result
     
-    def _build_activation_message(self, order: models.Order, activation_code: str) -> str:
+    def _build_activation_message(
+        self,
+        order: models.Order,
+        activation_code: str,
+        extras: list | None = None,
+    ) -> str:
         """Build the full activation message from template"""
         # Get product
         product = self.db.query(models.Product).filter(models.Product.id == order.product_id).first()
@@ -306,6 +385,8 @@ class OrderService:
             email_template = self.db.query(models.EmailTemplate).filter(
                 models.EmailTemplate.id == product.email_template_id
             ).first()
+        if not email_template or not (email_template.body or "").strip():
+            raise ValueError("product has no activation template")
         
         # Get app settings
         app_settings = self.db.query(models.AppSettings).first()
@@ -332,11 +413,20 @@ class OrderService:
         
         # 2. Template body
         if email_template:
+            from app.supply.templates_lib import fill_activation_template
+
+            filled_body, fill_err = fill_activation_template(
+                email_template.body,
+                [activation_code] if activation_code else [],
+                extras or [],
+            )
+            if fill_err or not filled_body:
+                raise ValueError(fill_err or "activation template could not be filled")
             # "To activate your subscription..." - slightly bold (using <b> instead of <strong>)
             html_parts.append("<p><b>Чтобы активировать подписку, следуйте инструкции:</b></p>")
             
             # Add template body - preserve structure, convert newlines to <br> tags
-            template_lines = email_template.body.split('\n')
+            template_lines = filled_body.split('\n')
             # Process each line: preserve non-empty lines, convert to <br> separated
             template_body_lines = []
             for line in template_lines:
@@ -394,7 +484,12 @@ class OrderService:
         # Yandex API supports HTML in the slip field
         return html_text
     
-    def complete_order_with_all_items(self, orders: List[models.Order], manual_activation_keys: Optional[Dict[int, str]] = None) -> dict:
+    def complete_order_with_all_items(
+        self,
+        orders: List[models.Order],
+        manual_activation_keys: Optional[Dict[int, str]] = None,
+        skip_greeting: bool = False,
+    ) -> dict:
         """Complete order by delivering digital goods for ALL items in the order
         
         Takes a list of Order records (one per item) with the same yandex_order_id
@@ -604,8 +699,27 @@ class OrderService:
                 if activation_key:
                     activation_code_to_use = activation_key.key
             
-            # PRIORITY 3: Generate a new key (only if no manual key was provided and no existing key)
+            # A template is required before any send. random_key is the only switch
+            # that may invent a code. supply_auto never invents one.
+            if not product.email_template_id:
+                print(f"  ⚠️  Product {product.name} (item {item_id}) has no activation template attached")
+                print(f"     Skipping this item. Please attach an activation template to the product first.")
+                if product.name not in products_skipped_no_template:
+                    products_skipped_no_template.append(product.name)
+                continue
+            send_template = self.db.query(models.EmailTemplate).filter(
+                models.EmailTemplate.id == product.email_template_id
+            ).first()
+            supply_auto = (getattr(product, "fulfillment_mode", None) or "inventory") == "supply_auto"
+            may_invent = bool(send_template and send_template.random_key) and not supply_auto
+
+            # PRIORITY 3: invent a key only when this template's auto-generate checkbox is on
             if not activation_code_to_use:
+                if not may_invent:
+                    print(f"  ⚠️  Product {product.name} has no key and the template does not auto-generate one")
+                    if product.name not in products_skipped_no_template:
+                        products_skipped_no_template.append(product.name)
+                    continue
                 import secrets
                 key = f"{product.yandex_market_sku or product.id}-{secrets.token_urlsafe(16)}"
                 activation_key = models.ActivationKey(
@@ -618,20 +732,15 @@ class OrderService:
                 self.db.flush()
                 order_record.activation_key_id = activation_key.id
                 activation_code_to_use = key
-                print(f"  ✅ Generated new activation key for product {product.name}")
+                print(f"  ✅ Generated activation key for product {product.name} (template auto-generate is on)")
             
-            # CRITICAL: Check if product has an activation template
-            # According to requirements, ALL products must have templates before sending
-            if not product.email_template_id:
-                print(f"  ⚠️  Product {product.name} (item {item_id}) has no activation template attached")
-                print(f"     Skipping this item. Please attach an activation template to the product first.")
+            try:
+                activation_instructions = self._build_activation_message(order_record, activation_code_to_use)
+            except ValueError as fill_err:
+                print(f"  ⚠️  Not sending product {product.name}: {fill_err}")
                 if product.name not in products_skipped_no_template:
                     products_skipped_no_template.append(product.name)
                 continue
-            
-            # Build activation message for this product
-            # Use the activation code we determined (manual key if provided, otherwise generated)
-            activation_instructions = self._build_activation_message(order_record, activation_code_to_use)
             
             # Calculate activateTill date from email template
             activate_till_days = 30  # Default
@@ -729,9 +838,21 @@ class OrderService:
             }
         
         try:
-            # Greet the buyer before delivery: Yandex blocks creating a new chat
-            # once the order is delivered, so open the chat now.
-            self._send_greeting_before_delivery(yandex_order_id)
+            business_id = base_order.business_id
+            if skip_greeting:
+                self._clear_greeting_retry(business_id, yandex_order_id)
+            elif not self._send_greeting_before_delivery(yandex_order_id):
+                self._upsert_greeting_retry(
+                    business_id,
+                    yandex_order_id,
+                    manual_activation_keys,
+                    None,
+                )
+                return {
+                    "success": False,
+                    "greeting_retrying": True,
+                    "message": self._greeting_retry_message(),
+                }
 
             # Send all items in one API call
             self.yandex_api.deliver_digital_goods(
@@ -750,6 +871,7 @@ class OrderService:
                     order_record.completed_at = datetime.utcnow()
             
             self.db.commit()
+            self._clear_greeting_retry(business_id, yandex_order_id)
             
             # Trigger a status refresh from Yandex API to get the actual status
             # This ensures we get DELIVERED status if the order was delivered
@@ -798,7 +920,12 @@ class OrderService:
             self.db.rollback()
             return {"success": False, "message": f"Failed to complete order: {str(e)}"}
     
-    def complete_order_with_code(self, order: models.Order, activation_code: str = None) -> dict:
+    def complete_order_with_code(
+        self,
+        order: models.Order,
+        activation_code: str = None,
+        skip_greeting: bool = False,
+    ) -> dict:
         """Complete order by delivering digital goods via Yandex Market API
         
         Uses POST /campaigns/{campaignId}/orders/{orderId}/deliverDigitalGoods
@@ -859,9 +986,16 @@ class OrderService:
             activate_till = yandex_activate_till_date(activate_till_days)
             print(f"📅 Activation code expires on: {activate_till} (in {activate_till_days} days, YYYY-MM-DD format)")
             
-            # Greet the buyer before delivery: Yandex blocks creating a new chat
-            # once the order is delivered, so open the chat now.
-            self._send_greeting_before_delivery(order.yandex_order_id)
+            yandex_order_id = order.yandex_order_id
+            if skip_greeting:
+                self._clear_greeting_retry(order.business_id, yandex_order_id)
+            elif not self._send_greeting_before_delivery(yandex_order_id):
+                self._upsert_greeting_retry(order.business_id, yandex_order_id, None, None)
+                return {
+                    "success": False,
+                    "greeting_retrying": True,
+                    "message": self._greeting_retry_message(),
+                }
 
             # Send activation code and instructions to Yandex Market
             # Uses deliverDigitalGoods endpoint via complete_order wrapper
@@ -880,6 +1014,7 @@ class OrderService:
             if not order.completed_at:
                 order.completed_at = datetime.utcnow()
             self.db.commit()
+            self._clear_greeting_retry(order.business_id, yandex_order_id)
             
             # Trigger a status refresh from Yandex API to get the actual status
             try:

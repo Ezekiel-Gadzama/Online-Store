@@ -1,6 +1,9 @@
 """Utilities for exporting content as TXT/PDF and extracting text from uploaded files."""
 import io
+import os
 import re
+import sys
+from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
@@ -10,6 +13,45 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import inch
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
 from reportlab.lib.enums import TA_LEFT
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+
+from app.supply.templates_lib import strip_unfilled_extra_placeholders
+
+_PDF_FONT_NAME = "ExportUnicodeSans"
+_ASSETS_FONT = Path(__file__).resolve().parent.parent / "assets" / "fonts" / "DejaVuSans.ttf"
+
+
+@lru_cache(maxsize=1)
+def _resolve_unicode_pdf_font_path() -> Path | None:
+    """TTF that covers Cyrillic; bundled DejaVu optional, then Linux/Windows system fonts."""
+    candidates = [
+        _ASSETS_FONT,
+        Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
+        Path("/usr/share/fonts/dejavu/DejaVuSans.ttf"),
+    ]
+    if sys.platform == "win32":
+        windir = Path(os.environ.get("WINDIR", r"C:\Windows"))
+        candidates.extend(
+            [
+                windir / "Fonts" / "arial.ttf",
+                windir / "Fonts" / "segoeui.ttf",
+                windir / "Fonts" / "calibri.ttf",
+            ]
+        )
+    for path in candidates:
+        if path.is_file():
+            return path
+    return None
+
+
+def _unicode_pdf_font_name() -> str:
+    path = _resolve_unicode_pdf_font_path()
+    if path is None:
+        return "Helvetica"
+    if _PDF_FONT_NAME not in pdfmetrics.getRegisteredFontNames():
+        pdfmetrics.registerFont(TTFont(_PDF_FONT_NAME, str(path)))
+    return _PDF_FONT_NAME
 
 
 def extract_text_from_file(content: bytes, filename: str) -> str:
@@ -67,12 +109,17 @@ def build_txt_documentation(name: str, description: Optional[str], content: Opti
 
 def build_txt_activation(name: str, body: str) -> str:
     """Build plain text for an activation template export."""
-    return f"# {name}\n\n{strip_html(body)}"
+    cleaned = strip_unfilled_extra_placeholders(strip_html(body))
+    return f"# {name}\n\n{cleaned}"
 
 
 def build_txt_marketing(name: str, subject: str, body: str) -> str:
     """Build plain text for a marketing email template export."""
     return f"# {name}\n\nSubject: {subject}\n\n{strip_html(body)}"
+
+
+def _escape_pdf_text(text: str) -> str:
+    return (text or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
 def build_pdf_bytes(title: str, body_plain: str) -> bytes:
@@ -86,22 +133,34 @@ def build_pdf_bytes(title: str, body_plain: str) -> bytes:
         topMargin=inch,
         bottomMargin=inch,
     )
+    font_name = _unicode_pdf_font_name()
     styles = getSampleStyleSheet()
-    custom = ParagraphStyle(
-        name="Body",
+    heading = ParagraphStyle(
+        name="ExportHeading",
+        parent=styles["Heading1"],
+        fontName=font_name,
+        fontSize=16,
+        leading=20,
+        alignment=TA_LEFT,
+    )
+    body_style = ParagraphStyle(
+        name="ExportBody",
         parent=styles["Normal"],
+        fontName=font_name,
         fontSize=11,
         leading=14,
         alignment=TA_LEFT,
     )
     story = []
-    story.append(Paragraph(title.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"), styles["Heading1"]))
+    story.append(Paragraph(_escape_pdf_text(title), heading))
     story.append(Spacer(1, 0.2 * inch))
-    for para in body_plain.split("\n\n"):
-        para = (para or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-        if para.strip():
-            story.append(Paragraph(para.replace("\n", "<br/>"), custom))
-            story.append(Spacer(1, 0.1 * inch))
+    blocks = re.split(r"\n{2,}", body_plain or "")
+    for block in blocks:
+        block = block.strip("\n")
+        if not block.strip():
+            continue
+        story.append(Paragraph(_escape_pdf_text(block).replace("\n", "<br/>"), body_style))
+        story.append(Spacer(1, 0.1 * inch))
     doc.build(story)
     buffer.seek(0)
     return buffer.read()

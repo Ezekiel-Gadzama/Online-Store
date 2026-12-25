@@ -53,6 +53,11 @@ media/
 
 # Local eneba/catalog scrape tree (not for VPS or git)
 products/
+.products_root
+_tmp/
+
+# Local pipeline logs
+backend/logs/
 
 # Database JSON exports (may contain secrets)
 backups/
