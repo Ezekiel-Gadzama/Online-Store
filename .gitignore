@@ -47,14 +47,18 @@ build/
 .DS_Store
 Thumbs.db
 
-# Media files
-media/
-!media/.gitkeep
+# Media — small admin uploads are tracked; large blobs stay in products/ or VPS
+# (do not add media/ here)
 
-# Local eneba/catalog scrape tree (not for VPS or git)
+# Local catalog on disk (~40+ GB) — transfer with scripts/transfer_laptop_catalog.ps1
 products/
 .products_root
+
+# Scraper runtime (Chrome profiles, resume blobs, franchise_media caches)
+scripts/product_scraper/state/
+
 _tmp/
+NEW_LAPTOP_PRIVATE.md
 
 # Local pipeline logs
 backend/logs/

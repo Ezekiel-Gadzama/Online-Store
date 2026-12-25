@@ -1,0 +1,257 @@
+{
+  "description": "Each site has roles: harvest (bulk download), discover (new product.json), discover_ru (RU marketplaces), crossref (price links only).",
+  "sources": [
+    {
+      "id": "eneba",
+      "label": "Eneba",
+      "catalog_kind": "digital",
+      "catalog_kinds": ["digital"],
+      "supported_filters": ["catalog_kind", "query", "brand", "brands", "price_usd", "min_rating", "min_reviews", "condition", "sort"],
+      "enabled": true,
+      "roles": ["harvest", "crossref"],
+      "base_url": "https://www.eneba.com",
+      "class": "sources.eneba.EnebaSource",
+      "harvest": {
+        "category_paths": [
+          "store/games",
+          "store/software",
+          "store/e-gift-cards",
+          "store/gaming-gift-cards",
+          "store/subscriptions",
+          "store/steam-accounts"
+        ],
+        "pages_per_category": 60,
+        "enumerate_target": 3000,
+        "plp_include_unfiltered": true,
+        "plp_region_query_param": "regions",
+        "plp_region_filters": [
+          "argentina",
+          "brazil",
+          "turkey",
+          "poland",
+          "mexico",
+          "united_states",
+          "united_kingdom",
+          "germany",
+          "france",
+          "global"
+        ]
+      }
+    },
+    {
+      "id": "steam",
+      "label": "Steam",
+      "supported_filters": ["query", "brand", "price_usd", "min_rating", "min_reviews"],
+      "enabled": true,
+      "roles": ["discover", "crossref"]
+    },
+    {
+      "id": "driffle",
+      "label": "Driffle",
+      "enabled": true,
+      "roles": ["discover", "crossref"]
+    },
+    {
+      "id": "loaded",
+      "label": "Loaded",
+      "discover_as": "Loaded",
+      "enabled": true,
+      "roles": ["discover", "crossref"]
+    },
+    {
+      "id": "g2a",
+      "label": "G2A",
+      "discover_as": "G2A",
+      "enabled": true,
+      "roles": ["discover", "crossref"]
+    },
+    {
+      "id": "kinguin",
+      "label": "Kinguin",
+      "enabled": true,
+      "roles": ["discover", "crossref"]
+    },
+    {
+      "id": "gamivo",
+      "label": "GAMIVO",
+      "discover_as": "GAMIVO",
+      "enabled": true,
+      "roles": ["discover", "crossref"]
+    },
+    {
+      "id": "k4g",
+      "label": "K4G",
+      "discover_as": "K4G",
+      "enabled": true,
+      "roles": ["discover", "crossref"]
+    },
+    {
+      "id": "royalcdkeys",
+      "label": "RoyalCDKeys",
+      "enabled": true,
+      "roles": ["discover", "crossref"]
+    },
+    {
+      "id": "electronicfirst",
+      "label": "ElectronicFirst",
+      "enabled": true,
+      "roles": ["discover", "crossref"]
+    },
+    {
+      "id": "ggdeals",
+      "label": "GG.deals",
+      "discover_as": "GG.deals",
+      "enabled": true,
+      "roles": ["discover", "crossref"]
+    },
+    {
+      "id": "gameflip",
+      "label": "Gameflip",
+      "enabled": true,
+      "roles": ["discover", "crossref"]
+    },
+    {
+      "id": "rockstar",
+      "label": "Rockstar",
+      "enabled": true,
+      "roles": ["discover", "crossref"]
+    },
+    {
+      "id": "yandex_market",
+      "label": "Yandex Market",
+      "catalog_kind": "digital",
+      "catalog_kinds": ["digital", "physical"],
+      "supported_filters": ["query", "brand", "brands", "price_rub", "category", "min_rating", "min_reviews", "seller"],
+      "enabled": true,
+      "roles": ["discover_ru"],
+      "notes": "RU egress; seed search via ru_market_discover.py"
+    },
+    {
+      "id": "ozon",
+      "label": "Ozon",
+      "catalog_kind": "digital",
+      "catalog_kinds": ["digital", "physical"],
+      "supported_filters": ["query", "brand", "brands", "price_rub", "category", "color", "size", "min_rating", "min_reviews", "in_stock_only", "on_sale_only"],
+      "enabled": true,
+      "roles": ["discover_ru"]
+    },
+    {
+      "id": "wildberries",
+      "label": "Wildberries",
+      "catalog_kind": "digital",
+      "catalog_kinds": ["digital", "physical"],
+      "supported_filters": ["query", "brand", "price_rub", "color", "size", "min_rating", "min_reviews"],
+      "enabled": true,
+      "roles": ["discover_ru"]
+    },
+    {
+      "id": "startselect",
+      "label": "Startselect",
+      "catalog_kind": "digital",
+      "enabled": true,
+      "roles": ["harvest", "discover", "crossref"],
+      "base_url": "https://www.startselect.com",
+      "harvest": { "enumerate_target": 500 }
+    },
+    {
+      "id": "cdkeys",
+      "label": "CJS CD Keys",
+      "catalog_kind": "digital",
+      "enabled": true,
+      "roles": ["harvest", "discover", "crossref"],
+      "base_url": "https://www.cjs-cdkeys.com",
+      "harvest": { "enumerate_target": 500 }
+    },
+    {
+      "id": "instant_gaming",
+      "label": "Instant Gaming",
+      "catalog_kind": "digital",
+      "enabled": true,
+      "roles": ["harvest", "discover", "crossref"],
+      "base_url": "https://www.instant-gaming.com",
+      "harvest": { "enumerate_target": 500 }
+    },
+    {
+      "id": "mmoga",
+      "label": "MMOGA",
+      "catalog_kind": "digital",
+      "enabled": true,
+      "roles": ["harvest", "discover", "crossref"],
+      "base_url": "https://www.mmoga.com",
+      "harvest": { "enumerate_target": 500 }
+    },
+    {
+      "id": "seagm",
+      "label": "SEAGM",
+      "catalog_kind": "digital",
+      "enabled": true,
+      "roles": ["harvest", "discover", "crossref"],
+      "base_url": "https://www.seagm.com",
+      "harvest": { "enumerate_target": 500 }
+    },
+    {
+      "id": "offgamers",
+      "label": "OffGamers",
+      "catalog_kind": "digital",
+      "enabled": true,
+      "roles": ["harvest", "discover", "crossref"],
+      "base_url": "https://www.offgamers.com",
+      "harvest": { "enumerate_target": 500 }
+    },
+    {
+      "id": "hrk",
+      "label": "HRK Game",
+      "catalog_kind": "digital",
+      "enabled": true,
+      "roles": ["harvest", "discover", "crossref"],
+      "base_url": "https://www.hrkgame.com",
+      "harvest": {
+        "enumerate_target": 500,
+        "enumerate_note": "Cloudflare; needs UK/EU residential IP (no mirror URL in repo)"
+      }
+    },
+    {
+      "id": "difmark",
+      "label": "Difmark",
+      "catalog_kind": "digital",
+      "enabled": true,
+      "roles": ["harvest", "discover", "crossref"],
+      "base_url": "https://difmark.com",
+      "harvest": {
+        "enumerate_target": 500,
+        "enumerate_note": "Region-gated (UK VPN); try en/digital/* seeds when unblocked"
+      }
+    },
+    {
+      "id": "playasia",
+      "label": "Play-Asia",
+      "catalog_kind": "digital",
+      "enabled": true,
+      "roles": ["harvest", "discover", "crossref"],
+      "base_url": "https://www.play-asia.com",
+      "harvest": { "enumerate_target": 500 }
+    },
+    {
+      "id": "recharge",
+      "label": "Recharge.com",
+      "catalog_kind": "digital",
+      "enabled": true,
+      "roles": ["harvest", "discover", "crossref"],
+      "base_url": "https://www.recharge.com",
+      "harvest": { "enumerate_target": 500 }
+    },
+    {
+      "id": "nuuvem",
+      "label": "Nuuvem",
+      "catalog_kind": "digital",
+      "enabled": true,
+      "roles": ["harvest", "discover", "crossref"],
+      "base_url": "https://www.nuuvem.com",
+      "harvest": { "enumerate_target": 500 }
+    }
+  ],
+  "search_only": {
+    "description": "crossref on existing product.json without new downloads",
+    "enabled": true
+  }
+}

@@ -1,0 +1,8 @@
+state/
+__pycache__/
+*.py[cod]
+*.log
+chrome_*
+*.png.log
+chrome_err.txt
+img_check/

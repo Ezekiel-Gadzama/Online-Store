@@ -1,0 +1,132 @@
+{
+  "version": 1,
+  "note": "Supply checkout URLs. display_name = Yandex listing title (no 'test'). supply_choice = bot purchase amount.",
+  "listings": [
+    {
+      "store_id": "difmark",
+      "label": "Difmark",
+      "display_name": "Apple Arcade 3 Months Membership — Global Digital Code",
+      "url": "https://difmark.com/en/buy-cheap-apple-arcade-membership-3-months-146736"
+  },
+    {
+      "store_id": "startselect",
+      "label": "Startselect",
+      "display_name": "IKEA Gift Card UK — Digital Code from £5",
+      "url": "https://startselect.com/gb-en/variable-ikea-gift-card/73687",
+      "supply_choice": {"amount": 5, "currency": "GBP"},
+      "yandex_group_key": "ikea-gift-card-gb"
+    },
+    {
+      "store_id": "instant_gaming",
+      "label": "Instant Gaming",
+      "display_name": "Human Fall Flat — Steam Key (PC / Mac)",
+      "url": "https://www.instant-gaming.com/en/1611-buy-human-fall-flat-pc-mac-game-steam/"
+    },
+    {
+      "store_id": "offgamers",
+      "label": "OffGamers",
+      "display_name": "Netflix Gift Card Brazil — 34 BRL Digital Code",
+      "url": "https://www.offgamers.com/product/netflix-gift-cards?offer_id=G1715142705762CV",
+      "supply_choice": {"amount": 34, "currency": "BRL"},
+      "yandex_group_key": "netflix-gift-card-br"
+    },
+    {
+      "store_id": "recharge",
+      "label": "Recharge",
+      "display_name": "Google Play Gift Card UK — £5 Digital Code",
+      "url": "https://www.recharge.com/en/gb/google-play",
+      "supply_choice": {"amount": 5, "currency": "GBP"},
+      "yandex_group_key": "google-play-gb"
+    },
+    {
+      "store_id": "mmoga",
+      "label": "MMOGA",
+      "display_name": "Green Hell — Steam CD Key (PC)",
+      "url": "https://www.mmoga.com/Steam-Games/Green-Hell.html"
+    },
+    {
+      "store_id": "playasia",
+      "label": "Play-Asia",
+      "display_name": "Transpawt Train — Nintendo Switch Digital Download",
+      "url": "https://www.play-asia.com/en/transpawt-train/13/70khhh"
+    },
+    {
+      "store_id": "g2a",
+      "label": "G2A",
+      "display_name": "Europa Universalis V — Random Steam Key (PC, Global)",
+      "url": "https://www.g2a.com/try-to-get-europa-universalis-v-random-1-key-pc-steam-key-global-i10000512994001"
+    },
+    {
+      "store_id": "gamivo",
+      "label": "Gamivo",
+      "display_name": "Steam Gift Card 1 USD — Digital Code",
+      "url": "https://www.gamivo.com/product/steam-gift-card-1-usd"
+    },
+    {
+      "store_id": "kinguin",
+      "label": "Kinguin",
+      "display_name": "Blade Ball Tokens — Global (Roblox Currency)",
+      "url": "https://www.kinguin.net/category/297270/blade-ball-currency-global-tokens"
+    },
+    {
+      "store_id": "driffle",
+      "label": "Driffle",
+      "display_name": "CapCut Pro 1 Month — Global Account",
+      "url": "https://driffle.com/fi/capcut-pro-1-month-global-capcut-account-p9979270"
+    },
+    {
+      "store_id": "loaded",
+      "label": "Loaded",
+      "display_name": "Injustice: Gods Among Us Ultimate Edition — PC Steam Key",
+      "url": "https://www.loaded.com/injustice-gods-among-us-ultimate-edition-pc"
+    },
+    {
+      "store_id": "k4g",
+      "label": "K4G",
+      "display_name": "Discord Nitro 3-Month Trial — Global Digital Code",
+      "url": "https://k4g.com/product/discord-nitro-trial-discord-global-3-months-cd-key-cd-key-7A46E80F"
+    },
+    {
+      "store_id": "electronicfirst",
+      "label": "Electronic First",
+      "display_name": "Call of Duty: Modern Warfare II — Burger King Operator Skin + 2XP (1 Hour)",
+      "url": "https://www.electronicfirst.com/call-of-duty-modern-warfare-ii-1-hour-2xp-burger-king-operator-skin-cd-key"
+    },
+    {
+      "store_id": "gameflip",
+      "label": "Gameflip",
+      "display_name": "Ori and the Blind Forest: Definitive Edition — PC Steam Key (US)",
+      "url": "https://gameflip.com/item/ori-and-the-blind-forest-definitive-edition-windows-pc-key-us-instant/d6846518-0404-4f55-9995-d7bb2800fdff"
+    },
+    {
+      "store_id": "eneba",
+      "label": "Eneba",
+      "display_name": "Call of Duty: Black Ops 6 — 15 Min Double XP + 15 Min Weapon XP DLC (Global)",
+      "url": "https://www.eneba.com/us/other-call-of-duty-black-ops-6-15-min-double-xp-15-min-weapon-xp-dlc-ps4-ps5-xbox-one-xbox-series-x-pc-official-website-key-global"
+    },
+    {
+      "store_id": "cdkeys",
+      "label": "CDKeys",
+      "display_name": "Zombie Driver Ultimate Edition — Xbox Series X|S Account",
+      "url": "https://www.cjs-cdkeys.com/products/Zombie-Driver-Ultimate-Edition-XBOX-One-%7B47%7D-Xbox-Series-X%7CS-Account.html"
+    },
+    {
+      "store_id": "hrk",
+      "label": "HRK",
+      "display_name": "Steam Wallet Gift Card £5 — Europe",
+      "url": "https://www.hrkgame.com/en/product/steam-wallet-gift-card-5-gbp-europe"
+    },
+    {
+      "store_id": "nuuvem",
+      "label": "Nuuvem",
+      "display_name": "Steam Gift Card R$50 — Brazil",
+      "url": "https://www.nuuvem.com/item/steam-gift-card-r-50-brazil"
+    },
+    {
+      "store_id": "seagm",
+      "label": "SEAGM",
+      "display_name": "Google Play Gift Card $5 USD — Digital Code",
+      "url": "https://www.seagm.com/en-gb/google-play-gift-card-usd-5"
+    }
+  ]
+}

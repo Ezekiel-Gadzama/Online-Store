@@ -1,0 +1,327 @@
+# Yandex Market Partner API Documentation Links
+
+Complete list of all Yandex Market Partner API documentation links (220 links).
+
+## Main Documentation
+
+1. https://yandex.ru/dev/market/partner-api/doc/ru/
+2. https://yandex.ru/dev/market/partner-api/doc/ru/concepts/authorization
+3. https://yandex.ru/dev/market/partner-api/doc/ru/concepts/api-key
+4. https://yandex.ru/dev/market/partner-api/doc/ru/concepts/access
+5. https://yandex.ru/dev/market/partner-api/doc/ru/_auto/scopes_summary/pages/inventory-and-order-processing
+6. https://yandex.ru/dev/market/partner-api/doc/ru/_auto/scopes_summary/pages/inventory-and-order-processing_read-only
+7. https://yandex.ru/dev/market/partner-api/doc/ru/_auto/scopes_summary/pages/pricing
+8. https://yandex.ru/dev/market/partner-api/doc/ru/_auto/scopes_summary/pages/pricing_read-only
+9. https://yandex.ru/dev/market/partner-api/doc/ru/_auto/scopes_summary/pages/offers-and-cards-management
+10. https://yandex.ru/dev/market/partner-api/doc/ru/_auto/scopes_summary/pages/offers-and-cards-management_read-only
+11. https://yandex.ru/dev/market/partner-api/doc/ru/_auto/scopes_summary/pages/promotion
+12. https://yandex.ru/dev/market/partner-api/doc/ru/_auto/scopes_summary/pages/promotion_read-only
+13. https://yandex.ru/dev/market/partner-api/doc/ru/_auto/scopes_summary/pages/finance-and-accounting
+14. https://yandex.ru/dev/market/partner-api/doc/ru/_auto/scopes_summary/pages/communication
+15. https://yandex.ru/dev/market/partner-api/doc/ru/_auto/scopes_summary/pages/supplies-management_read-only
+16. https://yandex.ru/dev/market/partner-api/doc/ru/concepts/oauth-2.0
+17. https://yandex.ru/dev/market/partner-api/doc/ru/concepts/method-call
+18. https://yandex.ru/dev/market/partner-api/doc/ru/concepts/input-format
+19. https://yandex.ru/dev/market/partner-api/doc/ru/concepts/result-format
+20. https://yandex.ru/dev/market/partner-api/doc/ru/concepts/error-codes
+21. https://yandex.ru/dev/market/partner-api/doc/ru/concepts/limits
+22. https://yandex.ru/dev/market/partner-api/doc/ru/concepts/pagination
+23. https://yandex.ru/dev/market/partner-api/doc/ru/concepts/debug
+24. https://yandex.ru/dev/market/partner-api/doc/ru/concepts/sandbox
+25. https://yandex.ru/dev/market/partner-api/doc/ru/console
+26. https://yandex.ru/dev/market/partner-api/doc/ru/concepts/api-access
+27. https://yandex.ru/dev/market/partner-api/doc/ru/concepts/integration-signing
+28. https://yandex.ru/dev/market/partner-api/doc/ru/concepts/openapi
+29. https://yandex.ru/dev/market/partner-api/doc/ru/concepts/best-practices
+30. https://yandex.ru/dev/market/partner-api/doc/ru/market-yandex-go-sellers
+31. https://yandex.ru/dev/market/partner-api/doc/ru/step-by-step/quick-start-js
+32. https://yandex.ru/dev/market/partner-api/doc/ru/step-by-step/assortment-add-goods
+33. https://yandex.ru/dev/market/partner-api/doc/ru/step-by-step/content-change
+34. https://yandex.ru/dev/market/partner-api/doc/ru/step-by-step/recommendations
+35. https://yandex.ru/dev/market/partner-api/doc/ru/step-by-step/assortment-archive
+36. https://yandex.ru/dev/market/partner-api/doc/ru/step-by-step/stocks
+37. https://yandex.ru/dev/market/partner-api/doc/ru/step-by-step/assortment-change-prices
+38. https://yandex.ru/dev/market/partner-api/doc/ru/step-by-step/promos
+39. https://yandex.ru/dev/market/partner-api/doc/ru/step-by-step/orders-receive
+40. https://yandex.ru/dev/market/partner-api/doc/ru/step-by-step/fbs
+41. https://yandex.ru/dev/market/partner-api/doc/ru/step-by-step/express
+42. https://yandex.ru/dev/market/partner-api/doc/ru/concepts/dbs-order-status-model
+43. https://yandex.ru/dev/market/partner-api/doc/ru/step-by-step/digital
+44. https://yandex.ru/dev/market/partner-api/doc/ru/step-by-step/business-info
+45. https://yandex.ru/dev/market/partner-api/doc/ru/step-by-step/supplies
+46. https://yandex.ru/dev/market/partner-api/doc/ru/step-by-step/fby-fbs-express-return-status-model
+47. https://yandex.ru/dev/market/partner-api/doc/ru/step-by-step/dbs-return-status-model
+48. https://yandex.ru/dev/market/partner-api/doc/ru/step-by-step/reports
+49. https://yandex.ru/dev/market/partner-api/doc/ru/step-by-step/goods-feedback
+50. https://yandex.ru/dev/market/partner-api/doc/ru/step-by-step/goods-questions
+51. https://yandex.ru/dev/market/partner-api/doc/ru/step-by-step/boost
+52. https://yandex.ru/dev/market/partner-api/doc/ru/step-by-step/ratings
+53. https://yandex.ru/dev/market/partner-api/doc/ru/step-by-step/chats
+54. https://yandex.ru/dev/market/partner-api/doc/ru/step-by-step/warehouses
+55. https://yandex.ru/dev/market/partner-api/doc/ru/overview/
+56. https://yandex.ru/dev/market/partner-api/doc/ru/overview/business
+57. https://yandex.ru/dev/market/partner-api/doc/ru/overview/fby
+58. https://yandex.ru/dev/market/partner-api/doc/ru/overview/fbs
+59. https://yandex.ru/dev/market/partner-api/doc/ru/overview/express
+60. https://yandex.ru/dev/market/partner-api/doc/ru/overview/dbs
+61. https://yandex.ru/dev/market/partner-api/doc/ru/overview/comparison
+62. https://yandex.ru/dev/market/partner-api/doc/ru/changelog/main
+63. https://yandex.ru/dev/market/partner-api/doc/ru/changelog/deprecated
+
+## API Reference - Campaigns
+
+64. https://yandex.ru/dev/market/partner-api/doc/ru/reference/campaigns/getCampaigns
+64a. GET v2/campaigns (Oct 5 2026): query params page, pageSize, clientId deprecated → use limit and pageToken
+65. https://yandex.ru/dev/market/partner-api/doc/ru/reference/campaigns/getCampaign
+
+## API Reference - Business Settings
+
+66. https://yandex.ru/dev/market/partner-api/doc/ru/reference/businesses/getBusinessSettings
+
+## API Reference - Categories
+
+67. https://yandex.ru/dev/market/partner-api/doc/ru/reference/categories/getCategoriesTree
+68. https://yandex.ru/dev/market/partner-api/doc/ru/reference/content/getCategoryContentParameters
+
+## API Reference - Assortment & Offers
+
+69. https://yandex.ru/dev/market/partner-api/doc/ru/reference/business-assortment/updateOfferMappings
+70. https://yandex.ru/dev/market/partner-api/doc/ru/reference/assortment/updateCampaignOffers
+71. https://yandex.ru/dev/market/partner-api/doc/ru/reference/business-offer-mappings/generateOfferBarcodes
+72. https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateBarcodesReport
+73. https://yandex.ru/dev/market/partner-api/doc/ru/reference/content/getOfferCardsContentStatus
+74. https://yandex.ru/dev/market/partner-api/doc/ru/reference/content/updateOfferContent
+75. https://yandex.ru/dev/market/partner-api/doc/ru/reference/business-assortment/getOfferMappings
+76. https://yandex.ru/dev/market/partner-api/doc/ru/reference/assortment/getCampaignOffers
+77. https://yandex.ru/dev/market/partner-api/doc/ru/reference/business-assortment/deleteOffers
+78. https://yandex.ru/dev/market/partner-api/doc/ru/reference/assortment/deleteCampaignOffers
+79. https://yandex.ru/dev/market/partner-api/doc/ru/reference/assortment/getHiddenOffers
+80. https://yandex.ru/dev/market/partner-api/doc/ru/reference/assortment/addHiddenOffers
+81. https://yandex.ru/dev/market/partner-api/doc/ru/reference/assortment/deleteHiddenOffers
+82. https://yandex.ru/dev/market/partner-api/doc/ru/reference/business-assortment/addOffersToArchive
+83. https://yandex.ru/dev/market/partner-api/doc/ru/reference/business-assortment/deleteOffersFromArchive
+
+## API Reference - Stocks & Prices
+
+84. https://yandex.ru/dev/market/partner-api/doc/ru/reference/stocks/getStocks
+85. https://yandex.ru/dev/market/partner-api/doc/ru/reference/stocks/updateStocks
+
+### Partner warehouses (v3, from API channel Jul 2026 — prefer over v2 stock helpers)
+
+85a. https://yandex.ru/dev/market/partner-api/doc/ru/reference/warehouses/getPartnerWarehouses
+85b. https://yandex.ru/dev/market/partner-api/doc/ru/reference/stocks/getStocksOnPartnerWarehouses
+85c. https://yandex.ru/dev/market/partner-api/doc/ru/reference/stocks/updateStocksOnPartnerWarehouses
+85d. https://yandex.ru/dev/market/partner-api/doc/ru/reference/warehouses/updateWarehouseModelStatus
+85e. https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateStocksReport
+
+### Business orders (use POST, not GET v2)
+
+99a. https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/getBusinessOrders (POST v1/businesses/{businessId}/orders)
+86. https://yandex.ru/dev/market/partner-api/doc/ru/reference/business-assortment/updateBusinessPrices
+87. https://yandex.ru/dev/market/partner-api/doc/ru/reference/assortment/updatePrices
+88. https://yandex.ru/dev/market/partner-api/doc/ru/reference/prices/getDefaultPrices
+89. https://yandex.ru/dev/market/partner-api/doc/ru/reference/assortment/getPricesByOfferIds
+90. https://yandex.ru/dev/market/partner-api/doc/ru/reference/business-assortment/getOfferRecommendations
+91. https://yandex.ru/dev/market/partner-api/doc/ru/reference/business-assortment/getBusinessQuarantineOffers
+92. https://yandex.ru/dev/market/partner-api/doc/ru/reference/assortment/getCampaignQuarantineOffers
+93. https://yandex.ru/dev/market/partner-api/doc/ru/reference/business-assortment/confirmBusinessPrices
+94. https://yandex.ru/dev/market/partner-api/doc/ru/reference/assortment/confirmCampaignPrices
+
+## API Reference - Promos
+
+95. https://yandex.ru/dev/market/partner-api/doc/ru/reference/promos/getPromos
+96. https://yandex.ru/dev/market/partner-api/doc/ru/reference/promos/getPromoOffers
+97. https://yandex.ru/dev/market/partner-api/doc/ru/reference/promos/updatePromoOffers
+98. https://yandex.ru/dev/market/partner-api/doc/ru/reference/promos/deletePromoOffers
+
+## API Reference - Orders
+
+99. https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/getBusinessOrders
+100. https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/setOrderBoxLayout
+101. https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/updateExternalOrderId
+102. https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/updateOrderStatus
+103. https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/updateOrderStatuses
+104. https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/provideOrderItemIdentifiers
+105. https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/getOrderIdentifiersStatus
+106. https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/verifyOrderEac
+107. https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/updateOrderItems
+108. https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/setOrderDeliveryTrackCode
+109. https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/setOrderDeliveryDate
+110. https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/updateOrderStorageLimit
+111. https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/getOrderBuyerInfo
+112. https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/acceptOrderCancellation
+113. https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/provideOrderDigitalCodes
+
+## API Reference - Order Business Information
+
+114. https://yandex.ru/dev/market/partner-api/doc/ru/reference/order-business-information/getOrderBusinessBuyerInfo
+115. https://yandex.ru/dev/market/partner-api/doc/ru/reference/order-business-information/getOrderBusinessDocumentsInfo
+
+## API Reference - Shipments
+
+116. https://yandex.ru/dev/market/partner-api/doc/ru/reference/shipments/getShipment
+117. https://yandex.ru/dev/market/partner-api/doc/ru/reference/shipments/searchShipments
+118. https://yandex.ru/dev/market/partner-api/doc/ru/reference/shipments/confirmShipment
+119. https://yandex.ru/dev/market/partner-api/doc/ru/reference/shipments/downloadShipmentReceptionTransferAct
+120. https://yandex.ru/dev/market/partner-api/doc/ru/reference/shipments/transferOrdersFromShipment
+121. https://yandex.ru/dev/market/partner-api/doc/ru/reference/shipments/setShipmentPalletsCount
+122. https://yandex.ru/dev/market/partner-api/doc/ru/reference/shipments/downloadShipmentAct
+123. https://yandex.ru/dev/market/partner-api/doc/ru/reference/shipments/downloadShipmentDiscrepancyAct
+124. https://yandex.ru/dev/market/partner-api/doc/ru/reference/shipments/generateShipmentListDocumentReport
+125. https://yandex.ru/dev/market/partner-api/doc/ru/reference/shipments/downloadShipmentTransportationWaybill
+126. https://yandex.ru/dev/market/partner-api/doc/ru/reference/shipments/downloadShipmentInboundAct
+
+## API Reference - Order Labels
+
+127. https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/generateOrderLabel
+128. https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/generateOrderLabels
+129. https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/generateMassOrderLabelsReport
+130. https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/getOrderLabelsData
+131. https://yandex.ru/dev/market/partner-api/doc/ru/reference/shipments/getShipmentOrdersInfo
+132. https://yandex.ru/dev/market/partner-api/doc/ru/reference/shipments/downloadShipmentPalletLabels
+
+## API Reference - Supply Requests
+
+133. https://yandex.ru/dev/market/partner-api/doc/ru/reference/supply-requests/getSupplyRequests
+134. https://yandex.ru/dev/market/partner-api/doc/ru/reference/supply-requests/getSupplyRequestItems
+135. https://yandex.ru/dev/market/partner-api/doc/ru/reference/supply-requests/getSupplyRequestDocuments
+
+## API Reference - Outlets
+
+136. https://yandex.ru/dev/market/partner-api/doc/ru/reference/outlets/getOutlet
+137. https://yandex.ru/dev/market/partner-api/doc/ru/reference/outlets/getOutlets
+138. https://yandex.ru/dev/market/partner-api/doc/ru/reference/outlets/createOutlet
+139. https://yandex.ru/dev/market/partner-api/doc/ru/reference/outlets/updateOutlet
+140. https://yandex.ru/dev/market/partner-api/doc/ru/reference/outlets/deleteOutlet
+141. https://yandex.ru/dev/market/partner-api/doc/ru/reference/outlets/getOutletLicenses
+142. https://yandex.ru/dev/market/partner-api/doc/ru/reference/outlets/updateOutletLicenses
+143. https://yandex.ru/dev/market/partner-api/doc/ru/reference/outlets/deleteOutletLicenses
+
+## API Reference - Returns
+
+144. https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/getReturns
+145. https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/getReturn
+146. https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/getReturnApplication
+147. https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/getReturnPhoto
+148. https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/submitReturnDecision
+
+## API Reference - Reports
+
+149. https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateShowsSalesReport
+150. https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateSalesGeographyReport
+151. https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateKeyIndicatorsReport
+152. https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateCompetitorsPositionReport
+153. https://yandex.ru/dev/market/partner-api/doc/ru/reference/stats/getOrdersStats
+154. https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateUnitedOrdersReport
+155. https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateUnitedReturnsReport
+156. https://yandex.ru/dev/market/partner-api/doc/ru/reference/assortment/getGoodsStats
+157. https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateStocksOnWarehousesReport
+158. https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateGoodsPricesReport
+159. https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateGoodsFeedbackReport
+160. https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateGoodsTurnoverReport
+161. https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateGoodsMovementReport
+162. https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateJewelryFiscalReport
+163. https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateGoodsRealizationReport
+164. https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateUnitedNettingReport
+165. https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateUnitedMarketplaceServicesReport
+166. https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateClosureDocumentsReport
+167. https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateClosureDocumentsDetalizationReport
+168. https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateShowsBoostReport
+169. https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateBoostConsolidatedReport
+170. https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateShelfsStatisticsReport
+171. https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateBannersStatisticsReport
+172. https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/getReportInfo
+
+## API Reference - Goods Feedback
+
+173. https://yandex.ru/dev/market/partner-api/doc/ru/reference/goods-feedback/getGoodsFeedbacks
+174. https://yandex.ru/dev/market/partner-api/doc/ru/reference/goods-feedback/getGoodsFeedbackComments
+175. https://yandex.ru/dev/market/partner-api/doc/ru/reference/goods-feedback/updateGoodsFeedbackComment
+176. https://yandex.ru/dev/market/partner-api/doc/ru/reference/goods-feedback/skipGoodsFeedbacksReaction
+177. https://yandex.ru/dev/market/partner-api/doc/ru/reference/goods-feedback/deleteGoodsFeedbackComment
+
+## API Reference - Goods Questions
+
+178. https://yandex.ru/dev/market/partner-api/doc/ru/reference/goods-questions/getGoodsQuestions
+179. https://yandex.ru/dev/market/partner-api/doc/ru/reference/goods-questions/getGoodsQuestionAnswers
+180. https://yandex.ru/dev/market/partner-api/doc/ru/reference/goods-questions/updateGoodsQuestionTextEntity
+
+## API Reference - Bids
+
+181. https://yandex.ru/dev/market/partner-api/doc/ru/reference/bids/putBidsForBusiness
+182. https://yandex.ru/dev/market/partner-api/doc/ru/reference/bids/getBidsInfoForBusiness
+183. https://yandex.ru/dev/market/partner-api/doc/ru/reference/bids/getBidsRecommendations
+
+## API Reference - Ratings
+
+184. https://yandex.ru/dev/market/partner-api/doc/ru/reference/ratings/getQualityRatings
+185. https://yandex.ru/dev/market/partner-api/doc/ru/reference/ratings/getQualityRatingDetails
+
+## API Reference - Chats
+
+186. https://yandex.ru/dev/market/partner-api/doc/ru/reference/chats/getChatHistory
+187. https://yandex.ru/dev/market/partner-api/doc/ru/reference/chats/getChat
+188. https://yandex.ru/dev/market/partner-api/doc/ru/reference/chats/getChats
+189. https://yandex.ru/dev/market/partner-api/doc/ru/reference/chats/getChatMessage
+190. https://yandex.ru/dev/market/partner-api/doc/ru/reference/chats/createChat
+191. https://yandex.ru/dev/market/partner-api/doc/ru/reference/chats/sendMessageToChat
+192. https://yandex.ru/dev/market/partner-api/doc/ru/reference/chats/sendFileToChat
+
+## API Reference - Warehouses
+
+193. https://yandex.ru/dev/market/partner-api/doc/ru/reference/warehouses/getPagedWarehouses
+194. https://yandex.ru/dev/market/partner-api/doc/ru/reference/warehouses/updateWarehouseStatus
+195. https://yandex.ru/dev/market/partner-api/doc/ru/reference/warehouses/getFulfillmentWarehouses
+
+## API Reference - Authentication
+
+196. https://yandex.ru/dev/market/partner-api/doc/ru/reference/auth/getAuthTokenInfo
+
+## API Reference - Delivery Services
+
+197. https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/getDeliveryServices
+
+## API Reference - Regions
+
+198. https://yandex.ru/dev/market/partner-api/doc/ru/reference/regions/getRegionsCodes
+199. https://yandex.ru/dev/market/partner-api/doc/ru/reference/regions/searchRegionsByName
+200. https://yandex.ru/dev/market/partner-api/doc/ru/reference/regions/searchRegionsById
+201. https://yandex.ru/dev/market/partner-api/doc/ru/reference/regions/searchRegionChildren
+
+## API Reference - Orders (Additional)
+
+202. https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/getOrder
+203. https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/getOrders
+
+## API Reference - Offer Mappings
+
+204. https://yandex.ru/dev/market/partner-api/doc/ru/reference/offer-mappings/updateOfferMappingEntries
+205. https://yandex.ru/dev/market/partner-api/doc/ru/reference/offer-mappings/getOfferMappingEntries
+206. https://yandex.ru/dev/market/partner-api/doc/ru/reference/categories/getCategoriesMaxSaleQuantum
+207. https://yandex.ru/dev/market/partner-api/doc/ru/reference/offer-mappings/getSuggestedOfferMappingEntries
+208. https://yandex.ru/dev/market/partner-api/doc/ru/reference/business-assortment/getSuggestedOfferMappings
+
+## API Reference - Prices
+
+209. https://yandex.ru/dev/market/partner-api/doc/ru/reference/prices/getPrices
+
+## API Reference - Orders (Shipment & Returns)
+
+210. https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/setOrderShipmentBoxes
+211. https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/setReturnDecision
+
+## API Reference - Warehouses (Additional)
+
+212. https://yandex.ru/dev/market/partner-api/doc/ru/reference/warehouses/getWarehouses
+
+## Push Notifications
+
+213. https://yandex.ru/dev/market/partner-api/doc/ru/push-notifications/
+214. https://yandex.ru/dev/market/partner-api/doc/ru/push-notifications/concepts/quick-start-notifications-node-express
+215. https://yandex.ru/dev/market/partner-api/doc/ru/push-notifications/concepts/data-format
+216. https://yandex.ru/dev/market/partner-api/doc/ru/push-notifications/concepts/error-codes
+217. https://yandex.ru/dev/market/partner-api/doc/ru/push-notifications/reference/sendNotification
+
+## Modules
+
+218. https://yandex.ru/dev/market/partner-api/doc/ru/modules/1c

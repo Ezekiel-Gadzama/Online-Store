@@ -1,0 +1,35 @@
+{
+  "description": "Shared marketplace filter vocabulary (aligned with common APIs: price, rating, reviews, brand, condition, stock, category facets). Scrapers honor subsets per site — see sites.json supported_filters.",
+  "reference": [
+    "https://apinoa.com/en/docs/api-reference/marketplaces/filters",
+    "Baymard: price, ratings, color, size, brand as essential PLP filters"
+  ],
+  "filters": [
+    { "id": "catalog_kind", "type": "enum_set", "values": ["digital", "physical"], "cli": "--kind" },
+    { "id": "site_ids", "type": "string_list", "cli": "--sites" },
+    { "id": "query", "type": "string", "cli": "--query" },
+    { "id": "brand", "type": "string_contains", "cli": "--brand" },
+    { "id": "brands", "type": "string_list_exact", "cli": "--brands", "notes": "Comma-separated; listing brand must match one" },
+    { "id": "min_price_usd", "type": "money", "cli": "--min-price-usd" },
+    { "id": "max_price_usd", "type": "money", "cli": "--max-price-usd" },
+    { "id": "min_price_rub", "type": "money", "cli": "--min-price-rub" },
+    { "id": "max_price_rub", "type": "money", "cli": "--max-price-rub" },
+    { "id": "min_rating", "type": "float", "range": [0, 5], "cli": "--min-rating", "notes": "Average stars (e.g. 4 = four stars & up)" },
+    { "id": "max_rating", "type": "float", "range": [0, 5], "cli": "--max-rating" },
+    { "id": "min_reviews", "type": "integer", "cli": "--min-reviews" },
+    { "id": "max_reviews", "type": "integer", "cli": "--max-reviews" },
+    { "id": "condition", "type": "enum_set", "values": ["new", "used", "refurbished", "renewed", "collectible"], "cli": "--condition" },
+    { "id": "in_stock_only", "type": "boolean", "cli": "--in-stock-only" },
+    { "id": "free_shipping_only", "type": "boolean", "cli": "--free-shipping-only" },
+    { "id": "category", "type": "string_contains", "cli": "--category" },
+    { "id": "category_id", "type": "string", "cli": "--category-id" },
+    { "id": "color", "type": "string_contains", "cli": "--color" },
+    { "id": "size", "type": "string_contains", "cli": "--size" },
+    { "id": "seller", "type": "string_contains", "cli": "--seller" },
+    { "id": "seller_id", "type": "string_list", "cli": "--seller-id" },
+    { "id": "prime_only", "type": "boolean", "cli": "--prime-only" },
+    { "id": "on_sale_only", "type": "boolean", "cli": "--on-sale-only" },
+    { "id": "min_discount_percent", "type": "float", "cli": "--min-discount-percent" },
+    { "id": "sort", "type": "enum", "values": ["relevance", "price_asc", "price_desc", "avg_review", "newly_listed", "best_seller"], "cli": "--sort", "notes": "Search-time only; applied when site API supports it" }
+  ]
+}

@@ -1,0 +1,746 @@
+{
+ "ROOT_QUERY": {
+  "__typename": "Query",
+  "Content_menu({\"context\":{\"country\":\"US\",\"language\":\"en\",\"region\":\"united_states\"},\"currency\":\"USD\"})": [
+   {
+    "__typename": "Content_MenuItem",
+    "title": "Categories",
+    "titleKey": "categories_menu",
+    "testTitle": null,
+    "testExperimentUuid": null,
+    "style": "BOLD",
+    "testStyle": null,
+    "materializedPath": "\\",
+    "urlPath": "/store/all",
+    "urlQuery": null,
+    "children": [
+     {
+      "__typename": "Content_MenuItem",
+      "title": "All offers",
+      "titleKey": "all_offers_menu",
+      "testTitle": null,
+      "testExperimentUuid": null,
+      "style": "NORMAL",
+      "testStyle": null,
+      "materializedPath": "\\categories_menu",
+      "urlPath": "/store/all",
+      "urlQuery": null,
+      "children({\"first\":1})": []
+     },
+     {
+      "__typename": "Content_MenuItem",
+      "title": "BroPacks",
+      "titleKey": "BroPacks",
+      "testTitle": null,
+      "testExperimentUuid": null,
+      "style": "NEW",
+      "testStyle": null,
+      "materializedPath": "\\categories_menu",
+      "urlPath": "/packs",
+      "urlQuery": "itm_source=eneba&itm_medium=menu&itm_campaign=BroPacks",
+      "children({\"first\":1})": []
+     },
+     {
+      "__typename": "Content_MenuItem",
+      "title": "Mobile games",
+      "titleKey": "mobile_games",
+      "testTitle": null,
+      "testExperimentUuid": null,
+      "style": "NEW",
+      "testStyle": null,
+      "materializedPath": "\\categories_menu",
+      "urlPath": "/top-up-games",
+      "urlQuery": null,
+      "children({\"first\":1})": [
+       {
+        "__typename": "Content_MenuItem"
+       }
+      ]
+     },
+     {
+      "__typename": "Content_MenuItem",
+      "title": "Games",
+      "titleKey": "games",
+      "testTitle": null,
+      "testExperimentUuid": null,
+      "style": "NORMAL",
+      "testStyle": null,
+      "materializedPath": "\\categories_menu",
+      "urlPath": "/store/games",
+      "urlQuery": null,
+      "children({\"first\":1})": [
+       {
+        "__typename": "Content_MenuItem"
+       }
+      ]
+     },
+     {
+      "__typename": "Content_MenuItem",
+      "title": "Steam Accounts",
+      "titleKey": "steam_accounts_menu",
+      "testTitle": null,
+      "testExperimentUuid": null,
+      "style": "NORMAL",
+      "testStyle": null,
+      "materializedPath": "\\categories_menu",
+      "urlPath": "/store/steam-accounts",
+      "urlQuery": null,
+      "children({\"first\":1})": []
+     },
+     {
+      "__typename": "Content_MenuItem",
+      "title": "Gaming eCards",
+      "titleKey": "gift_cards_gaming",
+      "testTitle": null,
+      "testExperimentUuid": null,
+      "style": "NORMAL",
+      "testStyle": null,
+      "materializedPath": "\\categories_menu",
+      "urlPath": "/store/gaming-gift-cards",
+      "urlQuery": null,
+      "children({\"first\":1})": [
+       {
+        "__typename": "Content_MenuItem"
+       }
+      ]
+     },
+     {
+      "__typename": "Content_MenuItem",
+      "title": "eGift Cards",
+      "titleKey": "gift_cards_e_cards",
+      "testTitle": null,
+      "testExperimentUuid": null,
+      "style": "NORMAL",
+      "testStyle": null,
+      "materializedPath": "\\categories_menu",
+      "urlPath": "/store/e-gift-cards",
+      "urlQuery": null,
+      "children({\"first\":1})": [
+       {
+        "__typename": "Content_MenuItem"
+       }
+      ]
+     },
+     {
+      "__typename": "Content_MenuItem",
+      "title": "E-money cards",
+      "titleKey": "emoney_cards_menu",
+      "testTitle": null,
+      "testExperimentUuid": null,
+      "style": "NORMAL",
+      "testStyle": null,
+      "materializedPath": "\\categories_menu",
+      "urlPath": null,
+      "urlQuery": null,
+      "children({\"first\":1})": [
+       {
+        "__typename": "Content_MenuItem"
+       }
+      ]
+     },
+     {
+      "__typename": "Content_MenuItem",
+      "title": "Xbox",
+      "titleKey": "xbox",
+      "testTitle": null,
+      "testExperimentUuid": null,
+      "style": "NORMAL",
+      "testStyle": null,
+      "materializedPath": "\\categories_menu",
+      "urlPath": "/store/xbox",
+      "urlQuery": null,
+      "children({\"first\":1})": [
+       {
+        "__typename": "Content_MenuItem"
+       }
+      ]
+     },
+     {
+      "__typename": "Content_MenuItem",
+      "title": "PSN",
+      "titleKey": "psn",
+      "testTitle": null,
+      "testExperimentUuid": null,
+      "style": "NORMAL",
+      "testStyle": null,
+      "materializedPath": "\\categories_menu",
+      "urlPath": "/store/psn",
+      "urlQuery": null,
+      "children({\"first\":1})": [
+       {
+        "__typename": "Content_MenuItem"
+       }
+      ]
+     },
+     {
+      "__typename": "Content_MenuItem",
+      "title": "Nintendo",
+      "titleKey": "nintendo",
+      "testTitle": null,
+      "testExperimentUuid": null,
+      "style": "NORMAL",
+      "testStyle": null,
+      "materializedPath": "\\categories_menu",
+      "urlPath": "/store/nintendo",
+      "urlQuery": null,
+      "children({\"first\":1})": [
+       {
+        "__typename": "Content_MenuItem"
+       }
+      ]
+     },
+     {
+      "__typename": "Content_MenuItem",
+      "title": "Software",
+      "titleKey": "software",
+      "testTitle": null,
+      "testExperimentUuid": null,
+      "style": "NORMAL",
+      "testStyle": null,
+      "materializedPath": "\\categories_menu",
+      "urlPath": null,
+      "urlQuery": null,
+      "children({\"first\":1})": [
+       {
+        "__typename": "Content_MenuItem"
+       }
+      ]
+     },
+     {
+      "__typename": "Content_MenuItem",
+      "title": "Mobile recharges",
+      "titleKey": "mobile_recharges_menu",
+      "testTitle": null,
+      "testExperimentUuid": null,
+      "style": "NORMAL",
+      "testStyle": null,
+      "materializedPath": "\\categories_menu",
+      "urlPath": "/mobile-recharge",
+      "urlQuery": null,
+      "children({\"first\":1})": []
+     },
+     {
+      "__typename": "Content_MenuItem",
+      "title": "eSIM",
+      "titleKey": "eSIM",
+      "testTitle": null,
+      "testExperimentUuid": null,
+      "style": "NORMAL",
+      "testStyle": null,
+      "materializedPath": "\\categories_menu",
+      "urlPath": "/store/esim",
+      "urlQuery": null,
+      "children({\"first\":1})": [
+       {
+        "__typename": "Content_MenuItem"
+       }
+      ]
+     },
+     {
+      "__typename": "Content_MenuItem",
+      "title": "Gift Guide",
+      "titleKey": "gift_guide_menu",
+      "testTitle": null,
+      "testExperimentUuid": null,
+      "style": "NORMAL",
+      "testStyle": null,
+      "materializedPath": "\\categories_menu",
+      "urlPath": "/digital-gift-ideas",
+      "urlQuery": null,
+      "children({\"first\":1})": []
+     }
+    ]
+   },
+   {
+    "__typename": "Content_MenuItem",
+    "title": "Cheap Games",
+    "titleKey": "cheap_games_menu",
+    "testTitle": null,
+    "testExperimentUuid": null,
+    "style": "NORMAL",
+    "testStyle": null,
+    "materializedPath": "\\",
+    "urlPath": "/promo/cheap-games",
+    "urlQuery": "itm_source=eneba&itm_medium=navigation&itm_campaign=cheap_games",
+    "children": []
+   },
+   {
+    "__typename": "Content_MenuItem",
+    "title": "eGift Cards",
+    "titleKey": "gift_cards_e_cards",
+    "testTitle": null,
+    "testExperimentUuid": null,
+    "style": "NORMAL",
+    "testStyle": null,
+    "materializedPath": "\\",
+    "urlPath": "/store/e-gift-cards",
+    "urlQuery": "itm_source=eneba&itm_medium=navigation&itm_campaign=non_gaming",
+    "children": []
+   },
+   {
+    "__typename": "Content_MenuItem",
+    "title": "Cheap PSN",
+    "titleKey": "cheap_psn_menu",
+    "testTitle": null,
+    "testExperimentUuid": null,
+    "style": "NORMAL",
+    "testStyle": null,
+    "materializedPath": "\\",
+    "urlPath": "/store/psn-gift-cards",
+    "urlQuery": "itm_source=eneba&itm_medium=navigation&itm_campaign=PSN_lowest_prices",
+    "children": []
+   },
+   {
+    "__typename": "Content_MenuItem",
+    "title": "BroPacks",
+    "titleKey": "BroPacks",
+    "testTitle": null,
+    "testExperimentUuid": null,
+    "style": "NEW",
+    "testStyle": null,
+    "materializedPath": "\\",
+    "urlPath": "/packs",
+    "urlQuery": "itm_source=eneba&itm_medium=navigation&itm_campaign=BroPacks",
+    "children": []
+   },
+   {
+    "__typename": "Content_MenuItem",
+    "title": "GTA",
+    "titleKey": "GTA",
+    "testTitle": null,
+    "testExperimentUuid": null,
+    "style": "GTA_VI",
+    "testStyle": null,
+    "materializedPath": "\\",
+    "urlPath": "/promo/gta-6-keys",
+    "urlQuery": "itm_source=eneba&itm_medium=navigation&itm_campaign=GTA_6_main",
+    "children": []
+   },
+   {
+    "__typename": "Content_MenuItem",
+    "title": "Warhammer 40K",
+    "titleKey": "Warhammer 40K",
+    "testTitle": "Dawn of War IV",
+    "testExperimentUuid": "b8d5de7c-ed5d-11f1-bc96-deda3c283e9a",
+    "style": "NORMAL",
+    "testStyle": "NORMAL",
+    "materializedPath": "\\",
+    "urlPath": "/promo/warhammer-game-keys",
+    "urlQuery": "itm_source=eneba&itm_medium=navigation&itm_campaign=Warhammer_Dawn_of_War",
+    "children": []
+   },
+   {
+    "__typename": "Content_MenuItem",
+    "title": "Day 5",
+    "titleKey": "calendar_menu",
+    "testTitle": null,
+    "testExperimentUuid": null,
+    "style": "NORMAL",
+    "testStyle": null,
+    "materializedPath": "\\",
+    "urlPath": "/promo/eneba-advent-calendar",
+    "urlQuery": "itm_source=eneba&itm_medium=navigation&itm_campaign=Advent_calendar_deals",
+    "children": []
+   },
+   {
+    "__typename": "Content_MenuItem",
+    "title": "Surfshark VPN",
+    "titleKey": "Surfshark VPN",
+    "testTitle": null,
+    "testExperimentUuid": null,
+    "style": "NORMAL",
+    "testStyle": null,
+    "materializedPath": "\\",
+    "urlPath": "/surfshark-promo-surfshark-vpn-unlimited-devices-2-month-trial-key-global",
+    "urlQuery": "itm_source=eneba&itm_medium=navigation&itm_campaign=surfshark",
+    "children": []
+   },
+   {
+    "__typename": "Content_MenuItem",
+    "title": "Giveaway",
+    "titleKey": "mega_giveaway_menu",
+    "testTitle": null,
+    "testExperimentUuid": null,
+    "style": "HIGHLIGHTED",
+    "testStyle": null,
+    "materializedPath": "\\",
+    "urlPath": "/promo/mega-giveaway",
+    "urlQuery": "itm_source=eneba&itm_medium=navigation&itm_campaign=Mega_giveaway",
+    "children": []
+   }
+  ],
+  "footerPayments": [
+   {
+    "__typename": "Payment",
+    "image": {
+     "__typename": "PaymentImage",
+     "svgColored": "https://assets.eneba.games/payments/v1/color/wallet.svg"
+    }
+   },
+   {
+    "__typename": "Payment",
+    "image": {
+     "__typename": "PaymentImage",
+     "svgColored": "https://assets.eneba.games/payments/v1/color/braintree_paypal_us.svg"
+    }
+   },
+   {
+    "__typename": "Payment",
+    "image": {
+     "__typename": "PaymentImage",
+     "svgColored": "https://assets.eneba.games/payments/v1/color/braintree_paypal_paylater_us.svg"
+    }
+   },
+   {
+    "__typename": "ApplePayPayment",
+    "image": {
+     "__typename": "PaymentImage",
+     "svgColored": "https://assets.eneba.games/payments/v1/color/payrails_apple_pay_us.svg"
+    }
+   },
+   {
+    "__typename": "GooglePayPayment",
+    "image": {
+     "__typename": "PaymentImage",
+     "svgColored": "https://assets.eneba.games/payments/v1/color/payrails_google_pay_us.svg"
+    }
+   },
+   {
+    "__typename": "CardPayment",
+    "image": {
+     "__typename": "PaymentImage",
+     "svgColored": "https://assets.eneba.games/payments/v1/color/payrails_card_us.svg"
+    }
+   },
+   {
+    "__typename": "CardPayment",
+    "image": {
+     "__typename": "PaymentImage",
+     "svgColored": "https://assets.eneba.games/payments/v1/color/adyen_amex_us.svg"
+    }
+   },
+   {
+    "__typename": "Payment",
+    "image": {
+     "__typename": "PaymentImage",
+     "svgColored": "https://assets.eneba.games/payments/v1/color/braintree_venmo_us.svg"
+    }
+   },
+   {
+    "__typename": "Payment",
+    "image": {
+     "__typename": "PaymentImage",
+     "svgColored": "https://assets.eneba.games/payments/v1/color/adyen_cash_app_us.svg"
+    }
+   }
+  ],
+  "mysteryGiftDetails({\"context\":{\"country\":\"US\",\"language\":\"en\",\"region\":\"united_states\"}})": null,
+  "product({\"context\":{\"language\":\"en\"},\"increaseCacheAge\":true,\"slug\":\"xbox-grand-theft-auto-vi-xbox-series-x-s-xbox-live-key-united-states\"})": {
+   "__ref": "Product::xbox-grand-theft-auto-vi-xbox-series-x-s-xbox-live-key-united-states"
+  },
+  "countries({\"context\":{\"country\":\"US\",\"language\":\"en\",\"region\":\"united_states\"},\"isoCodeAlpha2\":\"US\"})": [
+   {
+    "__ref": "Country::US"
+   }
+  ],
+  "Content_accessRule({\"url\":\"https://www.eneba.com/xbox-grand-theft-auto-vi-xbox-series-x-s-xbox-live-key-united-states\"})": null,
+  "product({\"context\":{\"country\":\"US\",\"language\":\"en\",\"region\":\"united_states\"},\"slug\":\"xbox-grand-theft-auto-vi-xbox-series-x-s-xbox-live-key-united-states\"})": {
+   "__ref": "Product::xbox-grand-theft-auto-vi-xbox-series-x-s-xbox-live-key-united-states"
+  }
+ },
+ "YoutubeVideo:QdBZY2fkU-0": {
+  "__typename": "YoutubeVideo",
+  "id": "QdBZY2fkU-0"
+ },
+ "Product::xbox-grand-theft-auto-vi-xbox-series-x-s-xbox-live-key-united-states": {
+  "__typename": "Product",
+  "slug": "xbox-grand-theft-auto-vi-xbox-series-x-s-xbox-live-key-united-states",
+  "hidden": false,
+  "flags": [],
+  "shortId": "hnzsbzumwoe9deog94sepz5eih",
+  "giftcardAmount": null,
+  "isMysteryProduct": false,
+  "aggregated": false,
+  "possibleMysteryProductDraws": {
+   "__typename": "MysteryProductDrawConnection",
+   "edges": []
+  },
+  "cover({\"width\":300})": {
+   "__typename": "MultiSizeImage",
+   "src": "https://imgproxy.eneba.games/Ofk4bgXSrxgd_BQCO701yNQXIYIx5A0Ai02hVWimMyo/rs:fit:300/ar:1/czM6Ly9wcm9kdWN0/cy5lbmViYS5nYW1l/cy9wcm9kdWN0cy90/aGp4emJWbXpoN0du/T1FPcWVtU2N0ekho/Vmo4VWkzTEh4SEVB/SDN4MFljLmpwZw",
+   "src2x": "https://imgproxy.eneba.games/mHgVanjo5Fj6ebz7HGNw3l68N-QipAn-n_At0qsWSsk/rs:fit:600/ar:1/czM6Ly9wcm9kdWN0/cy5lbmViYS5nYW1l/cy9wcm9kdWN0cy90/aGp4emJWbXpoN0du/T1FPcWVtU2N0ekho/Vmo4VWkzTEh4SEVB/SDN4MFljLmpwZw"
+  },
+  "cover({\"width\":72})": {
+   "__typename": "MultiSizeImage",
+   "src": "https://imgproxy.eneba.games/LQz_axJt05RvgxEZgRGvKNYMd-xP7_E3vRK_BBzmYp8/rs:fit:72/ar:1/czM6Ly9wcm9kdWN0/cy5lbmViYS5nYW1l/cy9wcm9kdWN0cy90/aGp4emJWbXpoN0du/T1FPcWVtU2N0ekho/Vmo4VWkzTEh4SEVB/SDN4MFljLmpwZw",
+   "src2x": "https://imgproxy.eneba.games/u_dBxzsY_WYhbgv3PCEE4-TC0njyEVNeOsL-Y9ypXA0/rs:fit:144/ar:1/czM6Ly9wcm9kdWN0/cy5lbmViYS5nYW1l/cy9wcm9kdWN0cy90/aGp4emJWbXpoN0du/T1FPcWVtU2N0ekho/Vmo4VWkzTEh4SEVB/SDN4MFljLmpwZw"
+  },
+  "notes": [],
+  "alerts": [],
+  "media({\"size\":1920})": [
+   {
+    "__ref": "YoutubeVideo:QdBZY2fkU-0"
+   },
+   {
+    "__typename": "MultiSizeImage",
+    "src": "https://imgproxy.eneba.games/PXPZ-cfcCme2_JOCOrvpk0UxQoKBTtBzobzLgSIeROI/rs:fit:1920/ar:1/czM6Ly9wcm9kdWN0/cy5lbmViYS5nYW1l/cy9wcm9kdWN0cy93/eTN3YXRtcUpyZVNm/bVQ4d1AyM3d3eVRr/TUd4NUxYUmVVZUlh/RXRaT0h3LmpwZw",
+    "src2x": "https://imgproxy.eneba.games/PXPZ-cfcCme2_JOCOrvpk0UxQoKBTtBzobzLgSIeROI/rs:fit:1920/ar:1/czM6Ly9wcm9kdWN0/cy5lbmViYS5nYW1l/cy9wcm9kdWN0cy93/eTN3YXRtcUpyZVNm/bVQ4d1AyM3d3eVRr/TUd4NUxYUmVVZUlh/RXRaT0h3LmpwZw"
+   },
+   {
+    "__typename": "MultiSizeImage",
+    "src": "https://imgproxy.eneba.games/fffOzhSY379t-I8O9UGLvBgAFzprNthHc56Pps2JzRw/rs:fit:1920/ar:1/czM6Ly9wcm9kdWN0/cy5lbmViYS5nYW1l/cy9wcm9kdWN0cy9N/S0VTb1FRaEIwdGZ4/b3RyWS1YUFpaalNz/Q3hLUDdlSE9HTmU4/NzdicXVFLmpwZw",
+    "src2x": "https://imgproxy.eneba.games/fffOzhSY379t-I8O9UGLvBgAFzprNthHc56Pps2JzRw/rs:fit:1920/ar:1/czM6Ly9wcm9kdWN0/cy5lbmViYS5nYW1l/cy9wcm9kdWN0cy9N/S0VTb1FRaEIwdGZ4/b3RyWS1YUFpaalNz/Q3hLUDdlSE9HTmU4/NzdicXVFLmpwZw"
+   },
+   {
+    "__typename": "MultiSizeImage",
+    "src": "https://imgproxy.eneba.games/6Czl3wDrVaUG_hICqKM03ukyMFwIaDQpotn5bVWdVDM/rs:fit:1920/ar:1/czM6Ly9wcm9kdWN0/cy5lbmViYS5nYW1l/cy9wcm9kdWN0cy9p/cDVmeUZsOXk1SE43/N1hVNmpJQXRKUW05/ZllOSV92eUNuTWZB/TzIxVE5BLmpwZw",
+    "src2x": "https://imgproxy.eneba.games/6Czl3wDrVaUG_hICqKM03ukyMFwIaDQpotn5bVWdVDM/rs:fit:1920/ar:1/czM6Ly9wcm9kdWN0/cy5lbmViYS5nYW1l/cy9wcm9kdWN0cy9p/cDVmeUZsOXk1SE43/N1hVNmpJQXRKUW05/ZllOSV92eUNuTWZB/TzIxVE5BLmpwZw"
+   },
+   {
+    "__typename": "MultiSizeImage",
+    "src": "https://imgproxy.eneba.games/dGdcaLI_4cW1QAsoSEkT7Ty4LGe41P00mBAOPQoPuQM/rs:fit:1920/ar:1/czM6Ly9wcm9kdWN0/cy5lbmViYS5nYW1l/cy9wcm9kdWN0cy9t/TmdZNG9PRFQ4aGtZ/a01qcmdkdFhnaUdw/Q0djWlJJVURMbXNl/V0R1akZRLmpwZw",
+    "src2x": "https://imgproxy.eneba.games/dGdcaLI_4cW1QAsoSEkT7Ty4LGe41P00mBAOPQoPuQM/rs:fit:1920/ar:1/czM6Ly9wcm9kdWN0/cy5lbmViYS5nYW1l/cy9wcm9kdWN0cy9t/TmdZNG9PRFQ4aGtZ/a01qcmdkdFhnaUdw/Q0djWlJJVURMbXNl/V0R1akZRLmpwZw"
+   },
+   {
+    "__typename": "MultiSizeImage",
+    "src": "https://imgproxy.eneba.games/ktIW8OaEqc1iULSoaWzB1itnHeetY2niv7Ll4d7Xgu4/rs:fit:1920/ar:1/czM6Ly9wcm9kdWN0/cy5lbmViYS5nYW1l/cy9wcm9kdWN0cy9v/em10d2oxSUlXdExT/eTdKVml5dmtpUl9o/cWFiVU9qZzNMR1lf/eDRKWDVzLmpwZw",
+    "src2x": "https://imgproxy.eneba.games/ktIW8OaEqc1iULSoaWzB1itnHeetY2niv7Ll4d7Xgu4/rs:fit:1920/ar:1/czM6Ly9wcm9kdWN0/cy5lbmViYS5nYW1l/cy9wcm9kdWN0cy9v/em10d2oxSUlXdExT/eTdKVml5dmtpUl9o/cWFiVU9qZzNMR1lf/eDRKWDVzLmpwZw"
+   }
+  ],
+  "media({\"size\":175})": [
+   {
+    "__ref": "YoutubeVideo:QdBZY2fkU-0"
+   },
+   {
+    "__typename": "MultiSizeImage",
+    "src": "https://imgproxy.eneba.games/h9k3EeVkPom6udILi4SEi7vWgND8YZQOJZwcCKNrYpQ/rs:fit:175/ar:1/czM6Ly9wcm9kdWN0/cy5lbmViYS5nYW1l/cy9wcm9kdWN0cy93/eTN3YXRtcUpyZVNm/bVQ4d1AyM3d3eVRr/TUd4NUxYUmVVZUlh/RXRaT0h3LmpwZw",
+    "src2x": "https://imgproxy.eneba.games/yu3931ix3Fer82AAi1IH0GGNeFyH5iL8mchvWW28whE/rs:fit:350/ar:1/czM6Ly9wcm9kdWN0/cy5lbmViYS5nYW1l/cy9wcm9kdWN0cy93/eTN3YXRtcUpyZVNm/bVQ4d1AyM3d3eVRr/TUd4NUxYUmVVZUlh/RXRaT0h3LmpwZw"
+   },
+   {
+    "__typename": "MultiSizeImage",
+    "src": "https://imgproxy.eneba.games/e7j9P_F1chR-PRgVyUULjcaK5OyHumapULAkte8cu3o/rs:fit:175/ar:1/czM6Ly9wcm9kdWN0/cy5lbmViYS5nYW1l/cy9wcm9kdWN0cy9N/S0VTb1FRaEIwdGZ4/b3RyWS1YUFpaalNz/Q3hLUDdlSE9HTmU4/NzdicXVFLmpwZw",
+    "src2x": "https://imgproxy.eneba.games/nnben9ciCj4oVzRbYJWuhkFR4FXJSh4VSK_KWE9ePBY/rs:fit:350/ar:1/czM6Ly9wcm9kdWN0/cy5lbmViYS5nYW1l/cy9wcm9kdWN0cy9N/S0VTb1FRaEIwdGZ4/b3RyWS1YUFpaalNz/Q3hLUDdlSE9HTmU4/NzdicXVFLmpwZw"
+   },
+   {
+    "__typename": "MultiSizeImage",
+    "src": "https://imgproxy.eneba.games/YyA-v0Cn5lM53NasmgoQPmQNQH_QsdTGMaNPxMlwu9U/rs:fit:175/ar:1/czM6Ly9wcm9kdWN0/cy5lbmViYS5nYW1l/cy9wcm9kdWN0cy9p/cDVmeUZsOXk1SE43/N1hVNmpJQXRKUW05/ZllOSV92eUNuTWZB/TzIxVE5BLmpwZw",
+    "src2x": "https://imgproxy.eneba.games/pMtELJAqgBSJhoaY5dERKQ06CIqqIb4U27ZPhOWBn1w/rs:fit:350/ar:1/czM6Ly9wcm9kdWN0/cy5lbmViYS5nYW1l/cy9wcm9kdWN0cy9p/cDVmeUZsOXk1SE43/N1hVNmpJQXRKUW05/ZllOSV92eUNuTWZB/TzIxVE5BLmpwZw"
+   },
+   {
+    "__typename": "MultiSizeImage",
+    "src": "https://imgproxy.eneba.games/4xwwayDlCdp4VJLmEryrgKEmLAFl55PGt2Oqbo4o3mY/rs:fit:175/ar:1/czM6Ly9wcm9kdWN0/cy5lbmViYS5nYW1l/cy9wcm9kdWN0cy9t/TmdZNG9PRFQ4aGtZ/a01qcmdkdFhnaUdw/Q0djWlJJVURMbXNl/V0R1akZRLmpwZw",
+    "src2x": "https://imgproxy.eneba.games/3rKAs3zYS58_W7UEkVwaZi1pEyoQxN-KXoZRJAt2JIQ/rs:fit:350/ar:1/czM6Ly9wcm9kdWN0/cy5lbmViYS5nYW1l/cy9wcm9kdWN0cy9t/TmdZNG9PRFQ4aGtZ/a01qcmdkdFhnaUdw/Q0djWlJJVURMbXNl/V0R1akZRLmpwZw"
+   },
+   {
+    "__typename": "MultiSizeImage",
+    "src": "https://imgproxy.eneba.games/MeBgFKC4tF13b1clPQPOuCKOyOIfDilzUlBVX8-N6M4/rs:fit:175/ar:1/czM6Ly9wcm9kdWN0/cy5lbmViYS5nYW1l/cy9wcm9kdWN0cy9v/em10d2oxSUlXdExT/eTdKVml5dmtpUl9o/cWFiVU9qZzNMR1lf/eDRKWDVzLmpwZw",
+    "src2x": "https://imgproxy.eneba.games/avTiFoaQnuhGoUjASLTJnjFmNsvYZQy2Q6N7_SQEIW8/rs:fit:350/ar:1/czM6Ly9wcm9kdWN0/cy5lbmViYS5nYW1l/cy9wcm9kdWN0cy9v/em10d2oxSUlXdExT/eTdKVml5dmtpUl9o/cWFiVU9qZzNMR1lf/eDRKWDVzLmpwZw"
+   }
+  ],
+  "linkedProduct": null,
+  "pageViewsLabel": "<strong>10 people</strong> watching this product",
+  "breadcrumbs": [
+   {
+    "__typename": "SeoCategoryBreadcrumb",
+    "label": "Store",
+    "slug": "all",
+    "type": "DIGITAL"
+   },
+   {
+    "__typename": "UrlBreadcrumb",
+    "label": "Categories",
+    "url": "/store/all"
+   },
+   {
+    "__typename": "UrlBreadcrumb",
+    "label": "Games",
+    "url": "/store/games"
+   },
+   {
+    "__typename": "UrlBreadcrumb",
+    "label": "Xbox Games",
+    "url": "/store/xbox-games"
+   },
+   {
+    "__typename": "PlainBreadcrumb",
+    "label": "Grand Theft Auto VI (Xbox Series X|S) XBOX LIVE Key UNITED STATES"
+   }
+  ],
+  "name": "Grand Theft Auto VI (Xbox Series X|S) XBOX LIVE Key UNITED STATES",
+  "languages": [
+   "English"
+  ],
+  "developers": [
+   "Rockstar Games"
+  ],
+  "publishersCollection": [
+   {
+    "__typename": "Publisher",
+    "name": "Rockstar Games",
+    "imagePath": "https://cdn-products.eneba.com/products/-MPTSLWZix1-Bknkq3EpnfuJjbOSszTz27RtFppYiKg.png"
+   }
+  ],
+  "regions": [
+   {
+    "__typename": "ProductRegion",
+    "code": "united_states",
+    "name": "United States"
+   }
+  ],
+  "mobileRechargeCountries": [],
+  "blockedCountries": [
+   "AL",
+   "DZ",
+   "BH",
+   "BO",
+   "BG",
+   "CR",
+   "HR",
+   "CY",
+   "EC",
+   "SV",
+   "EE",
+   "GE",
+   "GT",
+   "HN",
+   "ID",
+   "KW",
+   "LV",
+   "LY",
+   "LI",
+   "LT",
+   "LU",
+   "MY",
+   "MT",
+   "MD",
+   "ME",
+   "NI",
+   "OM",
+   "PA",
+   "PY",
+   "PE",
+   "QA",
+   "RO",
+   "RS",
+   "SI",
+   "TH",
+   "TN",
+   "UA",
+   "UY",
+   "VN"
+  ],
+  "countriesAlpha2": [
+   "US"
+  ],
+  "genres": [
+   {
+    "__typename": "Genre",
+    "name": "Action",
+    "value": "action-games"
+   },
+   {
+    "__typename": "Genre",
+    "name": "Adventure",
+    "value": "adventure-games"
+   }
+  ],
+  "os": [],
+  "isReleased": true,
+  "releasedAt": "2026-11-19T00:00:00+00:00",
+  "drm": {
+   "__typename": "Drm",
+   "iconPath({\"width\":70})": "https://imgproxy.eneba.games/SNORe0-iACeceo0WJCMQSbU-EyX8Q6p03-5zId0UarQ/f:png/rs:fit:70:0/aHR0cHM6Ly9wcm9k/dWN0cy5lbmViYS5n/YW1lcy9kcm1zL3Yx/L3hib3guc3Zn",
+   "name": "Xbox Live",
+   "slug": "xbox",
+   "activationGuideArticleSlug": "xbox-game-key-activation",
+   "redeemUrl": "https://www.xbox.com/"
+  },
+  "minimumSystemRequirements": [],
+  "recommendedSystemRequirements": [],
+  "attributes": [],
+  "description": {
+   "__typename": "Description",
+   "title": "Grand Theft Auto VI",
+   "text": "<h2>Return to Vice City with GTA 6 __GAME_PLATFORM__ key!</h2>\n<p>From Rockstar Games, the studio behind some of the best-selling entertainment titles of all time, comes Grand Theft Auto VI – a massive open-world action-adventure game fans have been waiting for 13 years.</p>\n<p>Published by Take-Two Interactive, GTA6 drops you into the sun-drenched, crime-soaked State of Leonida and its beating heart, a reimagined Vice City. It pairs two playable protagonists with the deepest systems the series has ever offered, from a living relationship between its leads to a radically reworked Wanted system. This is Rockstar's most ambitious world yet, and it's yours to tear through.</p>\n<h3>Two Criminals, One Explosive Story</h3>\n<p>GTA6 puts you in the shoes of Lucia Caminos, a sharp Latina woman fresh out of Leonida Penitentiary, and Jason Duval, a career criminal with deep roots in Vice City's underworld. Their bond is part partnership, part romance, and part powder keg that ignites when an easy score goes badly wrong. From that spark, the pair are pulled into a sprawling conspiracy that stretches across the entire state of Leonida in a modern Bonnie and Clyde tale.</p>\n<h3>A Living, Breathing State of Leonida</h3>\n<p>Leonida is far more than a backdrop; it's a fully realized state packed with distinct, hand-crafted regions. You'll move from the neon-soaked streets of Vice City to the wetlands of Grassrivers, the Leonida Keys, and the towering heights of Mount Kalaga National Park. Locations like Port Gellhorn and Ambrosia each carry their own regional identity, making every drive feel like a genuine journey. Dense crowds, striking lighting, and reactive citizens give the world a convincing pulse at all times. It's an open world designed to make exploration as rewarding as any mission.</p>\n<h3>Buy Grand Theft Auto VI __GAME_PLATFORM__ Key</h3>\n<p>Grab your GTA VI __GAME_PLATFORM__ key and live the ultimate criminal double act as Lucia and Jason. Pull off daring robberies, outrun a six-star manhunt, and carve your name into the sun-soaked streets of Vice City.</p>\n<h2>GTA VI Key Game Features</h2>\n<p>Here's what pushes this open world forward in every direction:</p>\n<h4>Dual Protagonists, Instant Switching</h4>\n<ul>\n<li>Swap between Lucia and Jason with a single button, with no loading screen, even mid-mission and mid-combat.</li>\n<li>During chases and shootouts, one can drive or lay down fire while the other works the opposite side of the fight.</li>\n</ul>\n<h4>A Relationship Gameplay System</h4>\n<ul>\n<li>Jason and Lucia's bond is a true gameplay system that evolves as you play.</li>\n<li>Spend downtime together, hold hands, and navigate the quiet moments between heists that make the pair feel real.</li>\n</ul>\n<h4>A Reworked Six-Star Wanted System</h4>\n<ul>\n<li>The heavily reworked Wanted system brings back the dreaded six-star scale.</li>\n<li>Police build a description based on your appearance, clothing, and vehicle, so switching cars or clothes can help you disappear.</li>\n</ul>\n<h4>Overhauled Combat and Gunplay</h4>\n<ul>\n<li>Fight with improved cover mechanics, peek-and-shoot, and the ability to lean out during gunfights and chases.</li>\n<li>Shoot from vehicles, swipe weapons from downed enemies mid-fight, or disable foes by targeting their legs.</li>\n</ul>\n<h4>Shape Your GTA 6 Characters</h4>\n<ul>\n<li>A physical progression system means eating too much adds weight while hitting the gym builds muscle.</li>\n<li>Even lack of sleep or long stretches on the run visibly change how Jason and Lucia look.</li>\n</ul>\n<h4>Freeform Crime and Open-World Play</h4>\n<ul>\n<li>Stick up convenience stores, gas stations, and phone shops whenever the mood strikes.</li>\n<li>Between jobs, dive into activities like jet skiing, kayaking, base jumping, and more across Leonida.</li>\n</ul>\n<h4>Next-Gen Power and Destruction</h4>\n<ul>\n<li>Realistic lighting, a cleaner HUD, and dense environments set a new benchmark for open-world presentation.</li>\n<li>Dynamic destruction lets you blow out a pursuer's tires and watch the chase end in a cinematic pile-up.</li>\n</ul>\n<h4>Cheap GTA 6 Key Price</h4>\n<ul>\n<li>Buy a GTA 6 key for less and book your trip to Vice City without paying full price.</li>\n</ul>\n<h2>GTA 6 Gameplay and Story Highlights</h2>\n<p>Grand Theft Auto VI fuses two charismatic leads, a meticulously crafted open world, and Rockstar's signature blend of dark humor, satire, and relentless action. Rather than simply going bigger, GTA6 goes deeper, layering living systems onto the series' trademark freedom.</p>\n<p>From its reactive Wanted system to its evolving central relationship, nearly every pillar has been rebuilt for a new era. The result is an open-world crime epic that feels alive in a way the franchise has never managed before.</p>\n<h3>A Partnership Built on Pressure</h3>\n<p>The dual-protagonist structure is the beating heart of GTA6 rather than a mere gimmick. Lucia brings volatility and a desperate hunger to build something new after prison, while Jason brings caution and worn-in criminal instincts. When their easy score unravels into something far larger, both are tested in ways that cut deeper than any previous entry. The relationship system ensures their bond plays out moment to moment, not just in cutscenes. It gives the whole adventure an emotional engine that keeps you going.</p>\n<h4>Welcome to Paradise City, Welcome to Vice City</h4>\n<p>This is not the Vice City of decades past, but a dense modern metropolis rebuilt for current hardware. Rockstar layers in sharp social commentary, a culture obsessed with fame and excess, and a criminal underbelly at every turn. The surrounding state of Leonida adds genuine geographical variety, from swamps and keys to mountains and suburbs. That diversity makes the map feel like a real place rather than a theme-park playground. Every region invites you to slow down and soak it in.</p>\n<h3>Missions and Trademark Rockstar Chaos</h3>\n<p>Rockstar's mission design blends cinematic set-pieces with real player freedom, and GTA VI takes that further. Encounters flow seamlessly between cinematic dialogue and over-the-shoulder gunplay, with the duo taking cover, communicating, and grabbing weapons as the action unfolds. Outside of missions, Leonida overflows with freeform crime, activities, and spontaneous mayhem. Hand a reactive world this big to players, and the stories write themselves.</p>\n<h3>A Grand Theft Auto World That Reacts</h3>\n<p>What truly sets Grand Theft Auto 6 apart is how the world responds to everything you do. The description-based Wanted system rewards clever escapes over blind running. Environmental destruction and reactive crowds make every firefight and chase feel consequential. Even your characters' bodies and appearances shift based on how you live. Together, these elements create a world that feels less like a stage and more like a living place, building on foundations Rockstar first laid in Red Dead Redemption 2.</p>\n<h2>Grand Theft Auto VI __GAME_PLATFORM__ Key</h2>\n<p>With two unforgettable protagonists, a vast living open world, deep new systems, and a pedigree that rarely misses, Grand Theft Auto VI raises the bar for everything that follows it. It blends the emergent chaos fans adore with the kind of reactive depth that makes every playthrough personal.</p>\n<p>Buy the Grand Theft Auto VI __GAME_PLATFORM__ key at a cheaper price and rule the sun-soaked streets of Vice City.</p>\n<p>Buy <a href=\"https://www.eneba.com/promo/gta-6-keys\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">GTA VI keys</a> and get back to the sunny shores of Vice City. Explore the neon-drenched streets of crime, vice, and romance with <strong>GTA VI Standard</strong> and <strong>GTA VI Ultimate Edition keys</strong>. Vice City awaits, baby, and it's only a GTA 6 key away!</p>",
+   "meta": "Return to Vice City with GTA 6 __GAME_PLATFORM__ key!\nFrom Rockstar Games, the studio behind some of the best-selling entertainment titles of all time",
+   "metaTitle": "Buy Grand Theft Auto VI Xbox key! Cheap price",
+   "metaText": "Cheap Grand Theft Auto VI Xbox key. Visit Eneba and buy a digital Grand Theft Auto VI game at the best price."
+  },
+  "relatedUrl": null,
+  "worksOn": [
+   {
+    "__typename": "ComputerEnumValue",
+    "label": "Xbox Series X",
+    "value": "XBOX_SERIES_X"
+   }
+  ],
+  "category": "DIGITAL",
+  "pegiRating": null,
+  "type": {
+   "__typename": "ProductTypeEnumValue",
+   "value": "GAME",
+   "label": "Game"
+  },
+  "faqGroupId": null,
+  "preferredAuction": {
+   "__ref": "Auction::e0d61080-6ba4-11f1-9838-026d306c7432"
+  },
+  "auctions({\"first\":1})": {
+   "__typename": "AuctionConnection",
+   "totalCount": 28,
+   "edges": [
+    {
+     "__typename": "AuctionEdge",
+     "node": {
+      "__ref": "Auction::c8d0c122-e441-11f1-8173-d6b3c72e1000"
+     }
+    }
+   ]
+  },
+  "promotion": {
+   "__typename": "ProductPromotion",
+   "available": false
+  },
+  "rating": {
+   "__typename": "ProductRating",
+   "average": 5,
+   "total": 3
+  },
+  "reviews({\"first\":5,\"language\":\"en\"})": {
+   "__typename": "ReviewConnection",
+   "totalCount": 0,
+   "edges": []
+  }
+ },
+ "Country::US": {
+  "__typename": "Country",
+  "name": "United States of America",
+  "isoCodeAlpha2": "US"
+ },
+ "Auction::e0d61080-6ba4-11f1-9838-026d306c7432": {
+  "__typename": "Auction",
+  "id": "e0d61080-6ba4-11f1-9838-026d306c7432",
+  "price({\"currency\":\"USD\"})": {
+   "__typename": "Money",
+   "amount": 6764,
+   "currency": "USD"
+  },
+  "promotionalPrice({\"currency\":\"USD\"})": null,
+  "isInStock": true,
+  "isPreOrder": false,
+  "promotion": true
+ },
+ "Auction::c8d0c122-e441-11f1-8173-d6b3c72e1000": {
+  "__typename": "Auction",
+  "id": "c8d0c122-e441-11f1-8173-d6b3c72e1000",
+  "price({\"currency\":\"USD\"})": {
+   "__typename": "Money",
+   "amount": 6557,
+   "currency": "USD"
+  },
+  "promotionalPrice({\"currency\":\"USD\"})": null,
+  "isInStock": true,
+  "isPreOrder": false,
+  "promotion": false
+ }
+}

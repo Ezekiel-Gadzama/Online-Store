@@ -1,0 +1,15 @@
+import sys
+sys.path.insert(0, r"C:\Users\ezeki\PycharmProjects\Online Store\scripts\eneba_scraper")
+import crossref
+print("Driffle:", len(crossref._driffle_search("Elden Ring")))
+print("RoyalCDKeys:", len(crossref.royalcdkeys_search("Elden Ring")))
+print("ElectronicFirst:", len(crossref._electronicfirst_search("Elden Ring")))
+print("Steam:", len(crossref.steam_search("Elden Ring")))
+print("GG.deals:", len(crossref._ggdeals_search("Elden Ring")))
+print("Kinguin:", len(crossref._kinguin_search("Elden Ring")))
+print("K4G:", len(crossref._k4g_search("Elden Ring")))
+print("GAMIVO:", len(crossref._gamivo_search("Elden Ring")))
+print("Loaded:", len(crossref._loaded_search("Elden Ring")))
+print("G2A:", len(crossref._g2a_search("Elden Ring")))
+print("Gameflip:", len(crossref._gameflip_search("Elden Ring")))
+print("Rockstar:", len(crossref._rockstar_search("Elden Ring")))
