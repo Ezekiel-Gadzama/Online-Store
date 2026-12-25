@@ -1,0 +1,29 @@
+---
+description: Cursor ↔ Claude/Codex review handoff for Online Store (and sibling personal repos)
+alwaysApply: true
+---
+
+# Cross-AI handoff — Online Store workspace
+
+**Sibling repos (personal):** Online Store, `church-app`, `ai-native-pilot`.  
+**Do not** use this rule to edit **Pilot7**, **Admin**, or **GARM** unless the user explicitly opens those workspaces.
+
+Do not search Cursor/Claude/Codex transcript folders before a task unless the user asks to resume a chat.
+
+## Claude review switch (after Cursor implements)
+
+1. Announce in chat: **SWITCH:** Cursor → Claude (new or existing chat). Why: implementation review.
+2. Write `_tmp/switch-<topic>-<YYYYMMDD-HHMMSS>/packet.txt` (gitignored) with FROM/TO/WHY/FILES/REMAINING/USER GOAL.
+3. New Claude chat title: short task summary (no need for Jira KEY unless user gave one).
+4. Packet tells reviewer to read the diff, `AGENTS.md`, and apply the checklist in `cursor-claude-review.mdc`.
+5. Cursor applies recommendations; do not expand scope.
+
+**Claude CLI** (when available): `%LOCALAPPDATA%\Programs\cursor\resources\app\bin\cursor.cmd` is separate from `claude -p`; use user's installed `claude` with plan mode and JSON output per global `cross-ai-task-chats.mdc` in `%USERPROFILE%\.cursor\rules\` if present.
+
+**Codex fallback** when Claude errors: same packet, read-only review, Cursor applies.
+
+## Non-Cursor → Cursor handoff
+
+Other agents write `_tmp/cursor-handoff-<topic>.md` with full `git diff`; Cursor re-applies via editor edits. Delete handoff after apply. No commit unless user asks.
+
+Never read Local Redact vault or paste `.env` into chat.

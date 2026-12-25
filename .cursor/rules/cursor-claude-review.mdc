@@ -1,0 +1,27 @@
+---
+description: After Cursor implements a task, ask whether to send it to Claude for quality, security, and data-access review
+alwaysApply: true
+---
+
+# Cursor implementation → Claude review (Online Store)
+
+After **Cursor** implements a task (feature, bugfix, supply/Yandex work), ask before treating it finished. Skip when the user already passed it to Claude, or the turn was question-only with no code change.
+
+If `claude-codex-unavailable.mdc` is active under `%USERPROFILE%\.cursor\rules\`, skip Claude/Codex delegation; review in Cursor only.
+
+Use **AskQuestion**:
+
+- **Title:** `Claude review`
+- **Question:** `Pass this implementation to Claude to check code quality, security, and whether new SQL/data access is appropriate at scale?`
+- **Options:** `yes` (send to Claude, apply recommendations) | `no` (leave as is)
+
+On **yes**: follow `.cursor/rules/cross-ai-task-chats.mdc` §3. Review model: **opus / high** when the diff touches `backend/app/routers/`, auth, uploads, `backend/app/supply/` (worker, playwright checkout), Yandex webhooks, or hot sync paths.
+
+Reviewer must in-repo:
+
+1. Read changed files and call paths (FastAPI router → auth → service → DB).
+2. **Code quality** — unnecessary duplication, simpler approach, one owner for a rule.
+3. **Security** — auth on mutating routes, store scope, no secrets in logs/responses, safe file/path use in supply scripts.
+4. **Data access** — reuse existing queries/helpers; avoid per-row N+1; batch where the project already batches.
+
+If Claude fails, same packet to Codex per `cross-ai-task-chats.mdc`. On **no**, stop.

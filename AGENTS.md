@@ -96,3 +96,13 @@ Stack lives in `backend/app/supply/`: `orchestrator.py` (`step_job`, `enqueue_fo
 ## Local dev
 
 `docker-compose.dev.yml` / `docker-compose.yml` on the laptop is fine; VPS path is separate.
+
+## Cursor agent rules (in repo)
+
+| File | Purpose |
+|------|---------|
+| `.cursor/rules/cursor-claude-review.mdc` | After Cursor implements, AskQuestion → optional Claude review |
+| `.cursor/rules/cross-ai-task-chats.mdc` | SWITCH packets; sibling repos church-app + ai-native-pilot only |
+| `.cursor/settings.json` | Workspace Cursor plugins (e.g. Cloudflare) |
+
+Global habits also live in `%USERPROFILE%\.cursor\rules\` on each machine (copy on laptop migration; not in this git repo).
